@@ -82,7 +82,7 @@ test('home search dropdown lists matching open products and keeps the grid intac
         ->assertDontSee('เสื้อนอกรอบ')
         ->assertSee('กางเกง ปี 69', false);
 
-    expect($page->html())->toContain('สินค้าเปิดจอง');
+    expect($page->html())->toContain('สินค้าทั้งหมด');
 });
 
 test('home search dropdown shows an empty state for unknown names', function () {

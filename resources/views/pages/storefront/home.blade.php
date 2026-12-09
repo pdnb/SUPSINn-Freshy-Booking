@@ -151,7 +151,7 @@ new #[Title('SRU Shop')] class extends Component
             </x-storefront.card>
         @else
             <section class="mt-6">
-                <h2 class="text-base font-semibold">สินค้าเปิดจอง</h2>
+                <h2 class="text-base font-semibold">สินค้าทั้งหมด</h2>
 
                 @if ($products->isEmpty())
                     <p class="mt-3 text-sm text-muted">รอบเปิดอยู่ แต่ยังไม่มีสินค้าในรอบนี้</p>
