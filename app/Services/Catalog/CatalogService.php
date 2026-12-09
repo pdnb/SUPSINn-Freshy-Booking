@@ -88,6 +88,7 @@ class CatalogService
                 'price' => $payload['price'],
                 'is_active' => $payload['is_active'] ?? true,
                 'requires_booking' => $payload['requires_booking'] ?? false,
+                'size_chart_path' => $this->productSizeChartPath($payload),
             ]);
 
             $product->update(['slug' => 'product-'.$product->id]);
@@ -103,8 +104,10 @@ class CatalogService
     public function update(Product $product, array $data): Product
     {
         $payload = $this->validated($data);
+        $product->loadMissing('components');
+        $previousPaths = $this->sizeChartPaths($product);
 
-        return DB::transaction(function () use ($product, $payload) {
+        $updated = DB::transaction(function () use ($product, $payload) {
             $product->update([
                 'name' => $payload['name'],
                 'description' => $payload['description'] ?? null,
@@ -112,12 +115,46 @@ class CatalogService
                 'price' => $payload['price'],
                 'is_active' => $payload['is_active'] ?? $product->is_active,
                 'requires_booking' => $payload['requires_booking'] ?? $product->requires_booking,
+                'size_chart_path' => $this->productSizeChartPath($payload, $product->size_chart_path),
             ]);
 
             $this->syncComposition($product, $payload);
 
             return $product->fresh(['components.optionGroups.values', 'optionGroups.values']);
         });
+
+        $keptPaths = $this->sizeChartPaths($updated);
+
+        foreach (array_diff($previousPaths, $keptPaths) as $orphan) {
+            $this->images->deleteSizeChart($orphan);
+        }
+
+        return $updated;
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    private function productSizeChartPath(array $payload, ?string $current = null): ?string
+    {
+        if ($payload['type'] !== ProductType::Simple) {
+            return null;
+        }
+
+        return array_key_exists('size_chart_path', $payload) ? $payload['size_chart_path'] : $current;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function sizeChartPaths(Product $product): array
+    {
+        return collect([$product->size_chart_path])
+            ->merge($product->components->pluck('size_chart_path'))
+            ->filter(fn (?string $path): bool => $path !== null && $path !== '')
+            ->unique()
+            ->values()
+            ->all();
     }
 
     public function setActive(Product $product, bool $active): Product
@@ -191,12 +228,14 @@ class CatalogService
             'price' => $product->price,
             'is_active' => false,
             'requires_booking' => $product->requires_booking,
+            'size_chart_path' => $this->images->copySizeChart($product->size_chart_path),
             'option_groups' => $product->type === ProductType::Simple
                 ? $this->groupsPayload($product->optionGroups)
                 : [],
             'components' => $product->type === ProductType::Bundle
                 ? $product->components->map(fn (ProductComponent $component) => [
                     'name' => $component->name,
+                    'size_chart_path' => $this->images->copySizeChart($component->size_chart_path),
                     'option_groups' => $this->groupsPayload($component->optionGroups),
                 ])->all()
                 : [],
@@ -231,6 +270,7 @@ class CatalogService
             'price' => ['required', 'numeric', 'min:0'],
             'is_active' => ['sometimes', 'boolean'],
             'requires_booking' => ['sometimes', 'boolean'],
+            'size_chart_path' => ['nullable', 'string', 'max:255'],
             'option_groups' => ['nullable', 'array'],
             'option_groups.*.key' => ['required_with:option_groups', 'string', 'max:64'],
             'option_groups.*.label' => ['required_with:option_groups', 'string', 'max:255'],
@@ -242,6 +282,7 @@ class CatalogService
             'option_groups.*.depends_on_values.*.*' => ['string', 'max:64'],
             'components' => ['nullable', 'array'],
             'components.*.name' => ['required_with:components', 'string', 'max:255'],
+            'components.*.size_chart_path' => ['nullable', 'string', 'max:255'],
             'components.*.option_groups' => ['nullable', 'array'],
             'components.*.option_groups.*.key' => ['required', 'string', 'max:64'],
             'components.*.option_groups.*.label' => ['required', 'string', 'max:255'],
@@ -393,6 +434,7 @@ class CatalogService
             $component = $product->components()->create([
                 'name' => $componentData['name'],
                 'sort_order' => $index,
+                'size_chart_path' => $componentData['size_chart_path'] ?? null,
             ]);
 
             $this->syncOptionGroups($product, $component, $componentData['option_groups'] ?? []);

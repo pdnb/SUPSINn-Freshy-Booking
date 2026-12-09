@@ -10,8 +10,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Facades\Storage;
 
-#[Fillable(['name', 'slug', 'description', 'type', 'price', 'is_active', 'requires_booking'])]
+#[Fillable(['name', 'slug', 'description', 'type', 'price', 'is_active', 'requires_booking', 'size_chart_path'])]
 class Product extends Model
 {
     /** @use HasFactory<ProductFactory> */
@@ -65,5 +66,12 @@ class Product extends Model
     public function coverImage(): HasOne
     {
         return $this->hasOne(ProductImage::class)->ofMany(['sort_order' => 'min', 'id' => 'min']);
+    }
+
+    public function sizeChartUrl(): ?string
+    {
+        return $this->size_chart_path !== null && $this->size_chart_path !== ''
+            ? Storage::disk('public')->url($this->size_chart_path)
+            : null;
     }
 }

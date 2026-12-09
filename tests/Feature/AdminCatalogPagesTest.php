@@ -669,3 +669,68 @@ test('staff can save the academic year from settings', function () {
     expect(app(AcademicYearSettingService::class)->year())->toBe(2570)
         ->and(app(AcademicYearSettingService::class)->prefix())->toBe('70');
 });
+
+test('staff can upload size chart images for a simple product and for each combo component', function () {
+    Storage::fake('public');
+    $staff = User::factory()->create();
+
+    Livewire::actingAs($staff)
+        ->test('pages::admin.product-edit')
+        ->set('name', 'เสื้อ')
+        ->set('price', '350')
+        ->set('type', 'simple')
+        ->set('optionGroups', [])
+        ->set('sizeChartUpload', UploadedFile::fake()->image('chart.png'))
+        ->call('publish')
+        ->assertRedirect(route('admin.products'));
+
+    $shirt = Product::query()->where('name', 'เสื้อ')->firstOrFail();
+    expect($shirt->size_chart_path)->toStartWith('size-charts/');
+    Storage::disk('public')->assertExists($shirt->size_chart_path);
+
+    Livewire::actingAs($staff)
+        ->test('pages::admin.product-edit')
+        ->set('name', 'คอมโบ')
+        ->set('price', '990')
+        ->set('type', 'bundle')
+        ->set('components', [
+            ['name' => 'เสื้อ', 'size_chart_path' => null, 'option_groups' => []],
+            ['name' => 'กางเกง', 'size_chart_path' => null, 'option_groups' => []],
+        ])
+        ->set('componentSizeChartUploads.1', UploadedFile::fake()->image('pants.png'))
+        ->call('publish')
+        ->assertRedirect(route('admin.products'));
+
+    $combo = Product::query()->where('name', 'คอมโบ')->firstOrFail()->load('components');
+
+    expect($combo->size_chart_path)->toBeNull()
+        ->and($combo->components[0]->size_chart_path)->toBeNull()
+        ->and($combo->components[1]->size_chart_path)->toStartWith('size-charts/');
+
+    $keptPath = $combo->components[1]->size_chart_path;
+
+    Livewire::actingAs($staff)
+        ->test('pages::admin.product-edit', ['product' => $combo])
+        ->call('publish');
+
+    expect($combo->fresh('components')->components[1]->size_chart_path)->toBe($keptPath);
+    Storage::disk('public')->assertExists($keptPath);
+});
+
+test('product editor rejects a non-image size chart and stores nothing', function () {
+    Storage::fake('public');
+    $staff = User::factory()->create();
+
+    Livewire::actingAs($staff)
+        ->test('pages::admin.product-edit')
+        ->set('name', 'เสื้อเสีย')
+        ->set('price', '350')
+        ->set('type', 'simple')
+        ->set('optionGroups', [])
+        ->set('sizeChartUpload', UploadedFile::fake()->create('chart.pdf', 100, 'application/pdf'))
+        ->call('publish')
+        ->assertHasErrors('size_chart');
+
+    expect(Product::query()->where('name', 'เสื้อเสีย')->exists())->toBeFalse()
+        ->and(Storage::disk('public')->allFiles('size-charts'))->toBe([]);
+});

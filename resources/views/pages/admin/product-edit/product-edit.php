@@ -44,6 +44,15 @@ class extends Component
      */
     public array $components = [];
 
+    public ?string $sizeChartPath = null;
+
+    public ?TemporaryUploadedFile $sizeChartUpload = null;
+
+    /**
+     * @var array<int, TemporaryUploadedFile>
+     */
+    public array $componentSizeChartUploads = [];
+
     /**
      * @var list<TemporaryUploadedFile>
      */
@@ -79,9 +88,11 @@ class extends Component
         $this->price = (string) $product->price;
         $this->is_active = $product->is_active;
         $this->requires_booking = $product->requires_booking;
+        $this->sizeChartPath = $product->size_chart_path;
         $this->optionGroups = $product->optionGroups->map(fn ($group) => $this->groupFromModel($group))->all();
         $this->components = $product->components->map(fn ($component) => [
             'name' => $component->name,
+            'size_chart_path' => $component->size_chart_path,
             'option_groups' => $component->optionGroups->map(fn ($group) => $this->groupFromModel($group))->all(),
         ])->all();
     }
@@ -167,6 +178,7 @@ class extends Component
     {
         $this->components[] = [
             'name' => '',
+            'size_chart_path' => null,
             'option_groups' => [$this->blankOptionGroup('size', 'ไซส์', ['S', 'M', 'L'])],
         ];
     }
@@ -191,8 +203,27 @@ class extends Component
 
     public function removeComponent(int $index): void
     {
-        unset($this->components[$index]);
+        unset($this->components[$index], $this->componentSizeChartUploads[$index]);
         $this->components = array_values($this->components);
+        $this->componentSizeChartUploads = collect($this->componentSizeChartUploads)
+            ->mapWithKeys(fn (TemporaryUploadedFile $file, int $key): array => [$key > $index ? $key - 1 : $key => $file])
+            ->all();
+    }
+
+    public function removeSizeChart(): void
+    {
+        $this->sizeChartPath = null;
+        $this->sizeChartUpload = null;
+    }
+
+    public function removeComponentSizeChart(int $index): void
+    {
+        if (! isset($this->components[$index])) {
+            return;
+        }
+
+        $this->components[$index]['size_chart_path'] = null;
+        unset($this->componentSizeChartUploads[$index]);
     }
 
     public function addComponentOptionGroup(int $componentIndex): void
@@ -407,8 +438,28 @@ class extends Component
 
     private function persist(CatalogService $catalog, ProductImageService $images, string $message): void
     {
+        $storedSizeCharts = [];
+
         try {
             $pendingUploads = $this->uploads !== [] ? $images->validated($this->uploads) : [];
+            $components = $this->components;
+            $productSizeChartPath = $this->sizeChartPath;
+
+            if ($this->type === ProductType::Simple->value && $this->sizeChartUpload !== null) {
+                $file = $images->validatedSizeChart($this->sizeChartUpload);
+                $productSizeChartPath = $storedSizeCharts[] = $images->storeSizeChart($file);
+            }
+
+            if ($this->type === ProductType::Bundle->value) {
+                foreach ($this->componentSizeChartUploads as $index => $upload) {
+                    if (! isset($components[$index])) {
+                        continue;
+                    }
+
+                    $file = $images->validatedSizeChart($upload);
+                    $components[$index]['size_chart_path'] = $storedSizeCharts[] = $images->storeSizeChart($file);
+                }
+            }
 
             $payload = [
                 'name' => $this->name,
@@ -417,11 +468,12 @@ class extends Component
                 'price' => $this->price,
                 'is_active' => filter_var($this->is_active, FILTER_VALIDATE_BOOLEAN),
                 'requires_booking' => filter_var($this->requires_booking, FILTER_VALIDATE_BOOLEAN),
+                'size_chart_path' => $productSizeChartPath,
                 'option_groups' => $this->type === ProductType::Simple->value
                     ? $this->normalizedGroups($this->optionGroups)
                     : [],
                 'components' => $this->type === ProductType::Bundle->value
-                    ? $this->normalizedComponents()
+                    ? $this->normalizedComponents($components)
                     : [],
             ];
 
@@ -434,9 +486,16 @@ class extends Component
                 $this->uploads = [];
             }
 
+            $this->sizeChartUpload = null;
+            $this->componentSizeChartUploads = [];
+
             session()->flash('status', $message);
             $this->redirect(route('admin.products'));
         } catch (ValidationException $exception) {
+            foreach ($storedSizeCharts as $path) {
+                $images->deleteSizeChart($path);
+            }
+
             $this->setErrorBag($exception->validator->errors());
         }
     }
@@ -604,13 +663,15 @@ class extends Component
     }
 
     /**
-     * @return list<array{name: string, option_groups: list<array{key: string, label: string, values: list<string>, depends_on_key: string|null, depends_on_values: array<string, list<string>>|null}>}>
+     * @param  list<array{name: string, size_chart_path?: string|null, option_groups: list<array{key: string, label: string, values: list<string>|string, depends_on_key?: string|null, depends_on_values?: array<string, list<string>>|null}>}>  $components
+     * @return list<array{name: string, size_chart_path: string|null, option_groups: list<array{key: string, label: string, values: list<string>, depends_on_key: string|null, depends_on_values: array<string, list<string>>|null}>}>
      */
-    private function normalizedComponents(): array
+    private function normalizedComponents(array $components): array
     {
-        return collect($this->components)
+        return collect($components)
             ->map(fn (array $component): array => [
                 'name' => $component['name'],
+                'size_chart_path' => $component['size_chart_path'] ?? null,
                 'option_groups' => $this->normalizedGroups($component['option_groups'] ?? []),
             ])
             ->filter(fn (array $component): bool => $component['name'] !== '')

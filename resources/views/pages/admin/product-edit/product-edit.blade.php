@@ -112,6 +112,19 @@
                             @endforeach
                             @error('option_groups') <span class="error">{{ $message }}</span> @enderror
                         </div>
+                        <div class="field">
+                            <span class="field-caption">ตารางไซส์ (รูปภาพ)</span>
+                            @if ($sizeChartUpload?->isPreviewable())
+                                <img class="media-thumb lg size-chart-preview" src="{{ $sizeChartUpload->temporaryUrl() }}" alt="">
+                            @elseif ($sizeChartPath)
+                                <img class="media-thumb lg size-chart-preview" src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($sizeChartPath) }}" alt="">
+                            @endif
+                            <x-admin.dropzone id="size-chart-upload" model="sizeChartUpload" :multiple="false" title="ลากรูปตารางไซส์มาวางที่นี่" />
+                            @if ($sizeChartPath || $sizeChartUpload)
+                                <button type="button" class="btn btn-ghost btn-sm" wire:click="removeSizeChart">ลบรูปตารางไซส์</button>
+                            @endif
+                            @error('size_chart') <span class="error">{{ $message }}</span> @enderror
+                        </div>
                     @else
                         <div class="stack">
                             <div class="row-between">
@@ -124,6 +137,19 @@
                                     <div class="field">
                                         <label>ชื่อสินค้า</label>
                                         <input class="input" type="text" wire:model="components.{{ $index }}.name">
+                                    </div>
+                                    <div class="field">
+                                        <span class="field-caption">ตารางไซส์ (รูปภาพ)</span>
+                                        @if (($componentSizeChartUploads[$index] ?? null)?->isPreviewable())
+                                            <img class="media-thumb lg size-chart-preview" src="{{ ($componentSizeChartUploads[$index] ?? null)->temporaryUrl() }}" alt="">
+                                        @elseif (($components[$index]['size_chart_path'] ?? null))
+                                            <img class="media-thumb lg size-chart-preview" src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url(($components[$index]['size_chart_path'] ?? null)) }}" alt="">
+                                        @endif
+                                        <x-admin.dropzone id="size-chart-upload-{{ $index }}" model="componentSizeChartUploads.{{ $index }}" :multiple="false" title="ลากรูปตารางไซส์มาวางที่นี่" />
+                                        @if (($components[$index]['size_chart_path'] ?? null) || ($componentSizeChartUploads[$index] ?? null))
+                                            <button type="button" class="btn btn-ghost btn-sm" wire:click="removeComponentSizeChart({{ $index }})">ลบรูปตารางไซส์</button>
+                                        @endif
+                                        @error('size_chart') <span class="error">{{ $message }}</span> @enderror
                                     </div>
                                     <div class="row-between">
                                         <span class="field-caption">ตัวเลือก</span>

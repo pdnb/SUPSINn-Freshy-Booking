@@ -1124,6 +1124,13 @@ img.slip-frame {
   aspect-ratio: 1;
   display: block;
 }
+.media-thumb.size-chart-preview {
+  width: 120px;
+  height: 120px;
+  aspect-ratio: auto;
+  object-fit: contain;
+  background: var(--surface, #fff);
+}
 .media-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));

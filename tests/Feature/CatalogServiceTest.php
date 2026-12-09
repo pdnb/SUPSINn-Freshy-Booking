@@ -197,3 +197,58 @@ test('products default to sold without a booking round; the flag saves on update
     expect($updated->requires_booking)->toBeTrue()
         ->and(catalogService()->duplicate($updated)->requires_booking)->toBeTrue();
 });
+
+test('update keeps a component size chart, and replacing or removing it deletes the old file', function () {
+    Storage::fake('public');
+    Storage::disk('public')->put('size-charts/shirt.jpg', 'shirt');
+    Storage::disk('public')->put('size-charts/pants.jpg', 'pants');
+
+    $combo = catalogService()->create([
+        'name' => 'คอมโบ',
+        'type' => ProductType::Bundle->value,
+        'price' => '990',
+        'components' => [
+            ['name' => 'เสื้อ', 'size_chart_path' => 'size-charts/shirt.jpg', 'option_groups' => []],
+            ['name' => 'กางเกง', 'size_chart_path' => 'size-charts/pants.jpg', 'option_groups' => []],
+        ],
+    ]);
+
+    $payload = fn (array $components) => [
+        'name' => 'คอมโบ',
+        'type' => ProductType::Bundle->value,
+        'price' => '990',
+        'components' => $components,
+    ];
+
+    $combo = catalogService()->update($combo, $payload([
+        ['name' => 'เสื้อ', 'size_chart_path' => 'size-charts/shirt.jpg', 'option_groups' => []],
+        ['name' => 'กางเกง', 'size_chart_path' => null, 'option_groups' => []],
+    ]));
+
+    expect($combo->components->pluck('size_chart_path')->all())->toBe(['size-charts/shirt.jpg', null]);
+    Storage::disk('public')->assertExists('size-charts/shirt.jpg');
+    Storage::disk('public')->assertMissing('size-charts/pants.jpg');
+});
+
+test('duplicate copies product and component size charts to new paths', function () {
+    Storage::fake('public');
+    Storage::disk('public')->put('size-charts/product.jpg', 'p');
+    Storage::disk('public')->put('size-charts/part.jpg', 'c');
+
+    $shirt = catalogShirt(['size_chart_path' => 'size-charts/product.jpg']);
+    $combo = catalogService()->create([
+        'name' => 'คอมโบ',
+        'type' => ProductType::Bundle->value,
+        'price' => '990',
+        'components' => [['name' => 'เสื้อ', 'size_chart_path' => 'size-charts/part.jpg', 'option_groups' => []]],
+    ]);
+
+    $shirtCopy = catalogService()->duplicate($shirt->fresh());
+    $comboCopy = catalogService()->duplicate($combo->fresh('components'));
+    $componentCopyPath = $comboCopy->components->first()->size_chart_path;
+
+    expect($shirtCopy->size_chart_path)->not->toBe('size-charts/product.jpg')
+        ->and($componentCopyPath)->not->toBe('size-charts/part.jpg');
+
+    Storage::disk('public')->assertExists([$shirtCopy->size_chart_path, $componentCopyPath, 'size-charts/product.jpg', 'size-charts/part.jpg']);
+});

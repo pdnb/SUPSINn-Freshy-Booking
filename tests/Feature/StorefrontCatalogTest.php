@@ -184,3 +184,27 @@ test('home still shows the closed notice when no round is open and nothing is al
 
     Livewire::test('pages::storefront.home')->assertSee('ยังไม่เปิดรับจอง');
 });
+
+test('product page shows the size chart image only when one is set', function () {
+    $shirt = storefrontShirt();
+    openBookingRound([$shirt]);
+
+    $this->get(route('products.show', $shirt))->assertOk()->assertDontSee('ตารางไซส์');
+
+    $shirt->update(['size_chart_path' => 'size-charts/shirt.png']);
+
+    $this->get(route('products.show', $shirt))->assertOk()
+        ->assertSee('ตารางไซส์')
+        ->assertSee('size-charts/shirt.png', false);
+});
+
+test('combo page shows a size chart image only for the component that has one', function () {
+    $combo = storefrontCombo();
+    $combo->components[1]->update(['size_chart_path' => 'size-charts/pants.png']);
+    openBookingRound([$combo]);
+
+    $this->get(route('products.show', $combo))->assertOk()
+        ->assertSee('ตารางไซส์ · กางเกง')
+        ->assertDontSee('ตารางไซส์ · เสื้อ')
+        ->assertSee('size-charts/pants.png', false);
+});

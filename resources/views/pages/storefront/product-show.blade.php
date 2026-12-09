@@ -189,6 +189,9 @@ new #[Title('รายละเอียดสินค้า')] class extends C
             @elseif ($product->type === \App\Enums\ProductType::Bundle)
                 <p class="mt-3 text-sm text-muted">ชุดนี้บังคับซื้อครบทุกชิ้น กรุณาเลือกตัวเลือกให้ครบก่อนเพิ่มตะกร้า</p>
             @endif
+            @if ($product->type === \App\Enums\ProductType::Simple && $product->sizeChartUrl())
+                <x-storefront.size-chart class="mt-3" :url="$product->sizeChartUrl()" />
+            @endif
         </section>
 
         @if ($product->type === \App\Enums\ProductType::Simple)
@@ -227,6 +230,13 @@ new #[Title('รายละเอียดสินค้า')] class extends C
                         <h3 class="font-semibold">{{ $index + 1 }}. {{ $bundleComponent->name }}</h3>
                         <span class="text-xs text-muted">จำเป็น</span>
                     </div>
+                    @if ($bundleComponent->sizeChartUrl())
+                        <x-storefront.size-chart
+                            class="mt-2"
+                            :url="$bundleComponent->sizeChartUrl()"
+                            :title="'ตารางไซส์ · '.$bundleComponent->name"
+                        />
+                    @endif
                     @foreach ($bundleComponent->optionGroups as $group)
                         @php
                             $parentValue = $group->hasParent()

@@ -47,6 +47,44 @@ class ProductImageService
         }
     }
 
+    public function validatedSizeChart(?UploadedFile $file): ?UploadedFile
+    {
+        if ($file === null) {
+            return null;
+        }
+
+        Validator::make(['size_chart' => $file], [
+            'size_chart' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+        ], [
+            'size_chart.image' => 'ตารางไซส์ต้องเป็นไฟล์รูปภาพ',
+            'size_chart.mimes' => 'ตารางไซส์รองรับเฉพาะไฟล์ jpg, jpeg, png, webp',
+            'size_chart.max' => 'รูปตารางไซส์ต้องมีขนาดไม่เกิน 5 MB',
+        ])->validate();
+
+        return $file;
+    }
+
+    public function storeSizeChart(UploadedFile $file): string
+    {
+        return $file->store('size-charts', 'public');
+    }
+
+    public function copySizeChart(?string $path): ?string
+    {
+        if ($path === null || $path === '') {
+            return null;
+        }
+
+        return $this->copyFile($path, 'size-charts');
+    }
+
+    public function deleteSizeChart(?string $path): void
+    {
+        if ($path !== null) {
+            $this->deleteFile($path);
+        }
+    }
+
     public function deleteImage(ProductImage $image): void
     {
         $this->deleteFile($image->path);
@@ -156,10 +194,10 @@ class ProductImageService
         }
     }
 
-    private function copyFile(string $path): string
+    private function copyFile(string $path, string $directory = 'product-images'): string
     {
         $extension = pathinfo($path, PATHINFO_EXTENSION);
-        $newPath = 'product-images/'.Str::uuid().($extension !== '' ? '.'.$extension : '');
+        $newPath = $directory.'/'.Str::uuid().($extension !== '' ? '.'.$extension : '');
 
         if ($path !== '' && Storage::disk('public')->exists($path)) {
             Storage::disk('public')->copy($path, $newPath);
