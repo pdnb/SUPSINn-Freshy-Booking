@@ -20,6 +20,11 @@ class SettingSeeder extends Seeder
         );
 
         Setting::query()->updateOrCreate(
+            ['key' => 'deposit_enabled'],
+            ['value' => '1'],
+        );
+
+        Setting::query()->updateOrCreate(
             ['key' => 'academic_year'],
             ['value' => '2569'],
         );

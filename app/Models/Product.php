@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
-#[Fillable(['name', 'slug', 'description', 'type', 'price', 'is_active'])]
+#[Fillable(['name', 'slug', 'description', 'type', 'price', 'is_active', 'requires_booking'])]
 class Product extends Model
 {
     /** @use HasFactory<ProductFactory> */
@@ -23,6 +23,7 @@ class Product extends Model
             'type' => ProductType::class,
             'price' => 'decimal:2',
             'is_active' => 'boolean',
+            'requires_booking' => 'boolean',
         ];
     }
 

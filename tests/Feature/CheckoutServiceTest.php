@@ -7,6 +7,7 @@ use App\Services\Cart\CartService;
 use App\Services\Catalog\CatalogService;
 use App\Services\Checkout\CheckoutService;
 use App\Services\Checkout\DepositSettingService;
+use App\Services\Checkout\FulfillmentSettingService;
 use App\Services\Shipping\ShippingRateService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
@@ -23,6 +24,7 @@ function checkoutShirt(): Product
     return app(CatalogService::class)->create([
         'name' => 'เสื้อ ปี 69',
         'type' => 'simple',
+        'requires_booking' => true,
         'price' => '350',
         'option_groups' => [
             ['key' => 'size', 'label' => 'ไซส์เสื้อ', 'values' => ['S', 'M', 'L']],
@@ -245,4 +247,34 @@ test('deposit is not offered when the order total is not greater than the deposi
         ->and($quote['amount_due_now'])->toBe('350.00')
         ->and($quote['amount_remaining'])->toBe('0.00')
         ->and(checkout()->depositEligible(FulfillmentMethod::Bookstore->value, '350.00'))->toBeFalse();
+});
+
+test('deposit is not offered when the deposit switch is off but keeps the amount', function () {
+    $shirt = fillCheckoutCart();
+    app(CartService::class)->add($shirt, ['options' => ['size' => 'L']], 2);
+    app(DepositSettingService::class)->update('500', false);
+
+    $quote = checkout()->quote(FulfillmentMethod::Bookstore->value, null, PaymentMode::Deposit->value);
+
+    expect($quote['payment_mode'])->toBe(PaymentMode::Full->value)
+        ->and($quote['amount_remaining'])->toBe('0.00')
+        ->and(checkout()->depositEligible(FulfillmentMethod::Bookstore->value, $quote['total']))->toBeFalse()
+        ->and(app(DepositSettingService::class)->amount())->toBe('500.00');
+
+    app(DepositSettingService::class)->update('500', true);
+
+    expect(checkout()->depositEligible(FulfillmentMethod::Bookstore->value, $quote['total']))->toBeTrue();
+});
+
+test('disabled fulfillment method is rejected on save and quote falls back to default', function () {
+    fillCheckoutCart();
+    $settings = app(FulfillmentSettingService::class);
+    $settings->update(collect(FulfillmentMethod::cases())->mapWithKeys(fn (FulfillmentMethod $method) => [
+        $method->value => ['enabled' => $method === FulfillmentMethod::Hall, 'label' => '', 'caption' => ''],
+    ])->all());
+
+    expect(checkout()->quote(FulfillmentMethod::Bookstore->value)['fulfillment'])->toBe('hall');
+
+    expect(fn () => checkout()->save(validBuyer()))->toThrow(ValidationException::class);
+    expect(checkout()->save(validBuyer(['fulfillment' => 'hall']))['fulfillment'])->toBe('hall');
 });

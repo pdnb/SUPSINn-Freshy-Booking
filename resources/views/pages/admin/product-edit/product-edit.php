@@ -32,6 +32,8 @@ class extends Component
 
     public bool $is_active = false;
 
+    public bool $requires_booking = false;
+
     /**
      * @var list<array{key: string, label: string, values: list<string>, depends_on_key: string|null, depends_on_values: array<string, list<string>>|null}>
      */
@@ -76,6 +78,7 @@ class extends Component
         $this->type = $product->type->value;
         $this->price = (string) $product->price;
         $this->is_active = $product->is_active;
+        $this->requires_booking = $product->requires_booking;
         $this->optionGroups = $product->optionGroups->map(fn ($group) => $this->groupFromModel($group))->all();
         $this->components = $product->components->map(fn ($component) => [
             'name' => $component->name,
@@ -413,6 +416,7 @@ class extends Component
                 'type' => $this->type,
                 'price' => $this->price,
                 'is_active' => filter_var($this->is_active, FILTER_VALIDATE_BOOLEAN),
+                'requires_booking' => filter_var($this->requires_booking, FILTER_VALIDATE_BOOLEAN),
                 'option_groups' => $this->type === ProductType::Simple->value
                     ? $this->normalizedGroups($this->optionGroups)
                     : [],

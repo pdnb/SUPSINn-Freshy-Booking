@@ -14,6 +14,7 @@ function storefrontShirt(): Product
     return app(CatalogService::class)->create([
         'name' => 'เสื้อ ปี 69',
         'type' => 'simple',
+        'requires_booking' => true,
         'price' => '350',
         'option_groups' => [
             ['key' => 'size', 'label' => 'ไซส์เสื้อ', 'values' => ['S', 'M', 'L']],
@@ -26,6 +27,7 @@ function storefrontCombo(): Product
     return app(CatalogService::class)->create([
         'name' => 'คอมโบ ปี 70',
         'type' => 'bundle',
+        'requires_booking' => true,
         'price' => '1290',
         'components' => [
             [
@@ -69,6 +71,7 @@ test('the home page lists only products in an open booking round', function () {
     $notInRound = app(CatalogService::class)->create([
         'name' => 'กางเกงนอกรอบ',
         'type' => 'simple',
+        'requires_booking' => true,
         'price' => '299',
     ]);
 
@@ -163,4 +166,21 @@ test('a bundle cannot be added until every component is configured', function ()
         ->call('addToCart')
         ->assertHasNoErrors('components')
         ->assertDispatched('storefront-toast', message: 'กรุณาเลือกตัวเลือกให้ครบทุกชิ้น');
+});
+
+test('home lists an always-available product when no round is open', function () {
+    $product = Product::factory()->alwaysAvailable()->create(['name' => 'ของที่ระลึก ขายตลอด']);
+
+    Livewire::test('pages::storefront.home')
+        ->assertSee('ของที่ระลึก ขายตลอด')
+        ->assertDontSee('ยังไม่เปิดรับจอง');
+
+    Livewire::test('pages::storefront.product-show', ['product' => $product])
+        ->assertSee('ของที่ระลึก ขายตลอด');
+});
+
+test('home still shows the closed notice when no round is open and nothing is always available', function () {
+    Product::factory()->create();
+
+    Livewire::test('pages::storefront.home')->assertSee('ยังไม่เปิดรับจอง');
 });

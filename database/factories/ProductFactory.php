@@ -21,7 +21,13 @@ class ProductFactory extends Factory
             'type' => ProductType::Simple,
             'price' => '199.00',
             'is_active' => true,
+            'requires_booking' => true,
         ];
+    }
+
+    public function alwaysAvailable(): static
+    {
+        return $this->state(fn () => ['requires_booking' => false]);
     }
 
     public function bundle(): static

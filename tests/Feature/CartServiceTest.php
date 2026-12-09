@@ -18,6 +18,7 @@ function simpleShirt(): Product
     return app(CatalogService::class)->create([
         'name' => 'เสื้อ ปี 69',
         'type' => 'simple',
+        'requires_booking' => true,
         'price' => '350',
         'option_groups' => [
             ['key' => 'size', 'label' => 'ไซส์เสื้อ', 'values' => ['S', 'M', 'L']],
@@ -30,6 +31,7 @@ function comboBundle(): Product
     return app(CatalogService::class)->create([
         'name' => 'คอมโบ ปี 70',
         'type' => 'bundle',
+        'requires_booking' => true,
         'price' => '1290',
         'components' => [
             [
@@ -117,3 +119,17 @@ test('it updates quantity and removes a line', function () {
     expect(cart()->items())->toHaveCount(0)
         ->and(cart()->subtotal())->toBe('0.00');
 });
+
+test('an always-available product can be added with no round open', function () {
+    $shirt = simpleShirt();
+    $shirt->update(['requires_booking' => false]);
+
+    cart()->add($shirt, ['options' => ['size' => 'M']]);
+
+    expect(cart()->count())->toBe(1);
+    cart()->assertAvailable();
+});
+
+test('a product outside every round still cannot be added to the cart', function () {
+    cart()->add(simpleShirt(), ['options' => ['size' => 'M']]);
+})->throws(ValidationException::class);

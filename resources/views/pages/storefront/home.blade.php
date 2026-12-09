@@ -144,7 +144,7 @@ new #[Title('SRU Shop')] class extends Component
             <p class="mt-2 text-sm text-highlight-fg">สำนักจัดการทรัพย์สิน มหาวิทยาลัยราชภัฏสุราษฎร์ธานี</p>
         </x-storefront.card> --}}
 
-        @if (! $isOpen)
+        @if (! $isOpen && $products->isEmpty())
             <x-storefront.card as="section" padding="5" class="mt-6" role="status">
                 <h2 class="text-lg font-semibold">ยังไม่เปิดรับจอง</h2>
                 <p class="mt-2 text-sm text-muted">ขณะนี้ไม่มีรอบที่เปิดอยู่ ใส่ตะกร้าหรือสั่งซื้อยังไม่ได้ กรุณากลับมาใหม่เมื่อถึงรอบจอง</p>

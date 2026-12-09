@@ -30,6 +30,7 @@ function paymentShirt(): Product
     return app(CatalogService::class)->create([
         'name' => 'เสื้อ ปี 69',
         'type' => 'simple',
+        'requires_booking' => true,
         'price' => '350',
         'option_groups' => [
             ['key' => 'size', 'label' => 'ไซส์เสื้อ', 'values' => ['S', 'M', 'L']],
@@ -247,4 +248,46 @@ test('a reslip cannot reuse another orders slip checksum', function () {
         ->toThrow(ValidationException::class);
 
     expect($order->fresh()->status)->toBe(OrderStatus::NeedReslip);
+});
+
+test('an order of an always-available product has no booking round when none is open', function () {
+    Storage::fake('local');
+    $shirt = paymentShirt();
+    $shirt->update(['requires_booking' => false]);
+    app(CartService::class)->add($shirt, ['options' => ['size' => 'M']]);
+    app(CheckoutService::class)->save([
+        'student_id' => '67011234567',
+        'full_name' => 'สมชาย ใจดี',
+        'faculty' => 'คณะวิทยาศาสตร์และเทคโนโลยี',
+        'major' => 'วิทยาการคอมพิวเตอร์',
+        'phone' => '0812345678',
+        'fulfillment' => FulfillmentMethod::Bookstore->value,
+    ]);
+
+    $order = orders()->place(UploadedFile::fake()->image('slip.jpg'));
+
+    expect($order->booking_round_id)->toBeNull()
+        ->and($order->items)->toHaveCount(1);
+});
+
+test('a mixed cart of round and always-available products attaches the open round', function () {
+    Storage::fake('local');
+    $shirt = paymentShirt();
+    $extra = Product::factory()->alwaysAvailable()->create(['price' => '50.00']);
+    $round = openBookingRound([$shirt]);
+    app(CartService::class)->add($shirt, ['options' => ['size' => 'M']]);
+    app(CartService::class)->add($extra);
+    app(CheckoutService::class)->save([
+        'student_id' => '67011234567',
+        'full_name' => 'สมชาย ใจดี',
+        'faculty' => 'คณะวิทยาศาสตร์และเทคโนโลยี',
+        'major' => 'วิทยาการคอมพิวเตอร์',
+        'phone' => '0812345678',
+        'fulfillment' => FulfillmentMethod::Bookstore->value,
+    ]);
+
+    $order = orders()->place(UploadedFile::fake()->image('slip.jpg'));
+
+    expect($order->booking_round_id)->toBe($round->id)
+        ->and($order->items)->toHaveCount(2);
 });

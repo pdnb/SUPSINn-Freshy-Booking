@@ -1,9 +1,11 @@
 <?php
 
+use App\Enums\FulfillmentMethod;
 use App\Models\AdsBanner;
 use App\Models\ShippingRate;
 use App\Services\Ads\AdsBannerService;
 use App\Services\Checkout\DepositSettingService;
+use App\Services\Checkout\FulfillmentSettingService;
 use App\Services\Order\AcademicYearSettingService;
 use App\Services\Shipping\ShippingRateService;
 use App\Services\Storefront\StorefrontLogoService;
@@ -49,11 +51,27 @@ class extends Component
 
     public string $deposit_amount = '0.00';
 
+    public bool $deposit_enabled = true;
+
     public string $academic_year = '';
 
-    public function mount(DepositSettingService $deposit, AcademicYearSettingService $academicYear): void
+    /**
+     * @var array<string, array{enabled: bool, label: string, caption: string}>
+     */
+    public array $fulfillment = [];
+
+    public function mount(DepositSettingService $deposit, AcademicYearSettingService $academicYear, FulfillmentSettingService $fulfillmentSettings): void
     {
+        foreach (FulfillmentMethod::cases() as $method) {
+            $this->fulfillment[$method->value] = [
+                'enabled' => $fulfillmentSettings->isEnabled($method),
+                'label' => $fulfillmentSettings->label($method),
+                'caption' => $fulfillmentSettings->caption($method),
+            ];
+        }
+
         $this->deposit_amount = $deposit->amount();
+        $this->deposit_enabled = $deposit->isEnabled();
         $this->academic_year = (string) $academicYear->year();
     }
 
@@ -202,9 +220,21 @@ class extends Component
     public function saveDeposit(DepositSettingService $deposit): void
     {
         try {
-            $deposit->update($this->deposit_amount);
+            $deposit->update($this->deposit_amount, $this->deposit_enabled);
             $this->deposit_amount = $deposit->amount();
-            $this->dispatch('admin-toast', message: 'บันทึกจำนวนมัดจำแล้ว');
+            $this->dispatch('admin-toast', message: $this->deposit_enabled
+                ? 'บันทึกแล้ว — เปิดการชำระมัดจำ'
+                : 'บันทึกแล้ว — ปิดการชำระมัดจำ');
+        } catch (ValidationException $exception) {
+            $this->setErrorBag($exception->validator->errors());
+        }
+    }
+
+    public function saveFulfillment(FulfillmentSettingService $fulfillmentSettings): void
+    {
+        try {
+            $fulfillmentSettings->update($this->fulfillment);
+            $this->dispatch('admin-toast', message: 'บันทึกวิธีรับสินค้าแล้ว');
         } catch (ValidationException $exception) {
             $this->setErrorBag($exception->validator->errors());
         }

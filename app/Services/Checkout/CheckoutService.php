@@ -17,6 +17,7 @@ class CheckoutService
         private CartService $cart,
         private ShippingRateService $shipping,
         private DepositSettingService $deposit,
+        private FulfillmentSettingService $fulfillmentSettings,
         private Session $session,
     ) {}
 
@@ -44,8 +45,11 @@ class CheckoutService
     {
         $this->cart->assertAvailable();
 
-        $method = FulfillmentMethod::tryFrom($fulfillment ?? FulfillmentMethod::Bookstore->value)
-            ?? FulfillmentMethod::Bookstore;
+        $method = FulfillmentMethod::tryFrom($fulfillment ?? '');
+
+        if ($method === null || ! $this->fulfillmentSettings->isEnabled($method)) {
+            $method = $this->fulfillmentSettings->defaultMethod();
+        }
 
         $subtotal = $this->cart->subtotal();
         $shipping = '0.00';
@@ -90,6 +94,10 @@ class CheckoutService
 
     public function depositEligible(string $fulfillment, string $total): bool
     {
+        if (! $this->deposit->isEnabled()) {
+            return false;
+        }
+
         $method = FulfillmentMethod::tryFrom($fulfillment);
 
         if ($method === null || $method->chargesShipping()) {
@@ -217,6 +225,12 @@ class CheckoutService
             'postcode.required' => 'กรุณากรอกรหัสไปรษณีย์',
             'postcode.regex' => 'รหัสไปรษณีย์ต้องเป็นตัวเลข 5 หลัก',
         ])->validate();
+
+        if (! $this->fulfillmentSettings->isEnabled(FulfillmentMethod::from($validated['fulfillment']))) {
+            throw ValidationException::withMessages([
+                'fulfillment' => 'วิธีรับสินค้านี้ปิดให้บริการแล้ว กรุณาเลือกวิธีอื่น',
+            ]);
+        }
 
         if ($isPost) {
             $validated['address'] = $this->composeAddress($validated);

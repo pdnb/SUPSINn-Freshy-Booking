@@ -9,6 +9,7 @@
     <div class="tabs" role="tablist">
         <button type="button" class="tab {{ $tab === 'banners' ? 'is-active' : '' }}" wire:click="$set('tab', 'banners')">แบนเนอร์</button>
         <button type="button" class="tab {{ $tab === 'shipping' ? 'is-active' : '' }}" wire:click="$set('tab', 'shipping')">ค่าส่ง</button>
+        <button type="button" class="tab {{ $tab === 'fulfillment' ? 'is-active' : '' }}" wire:click="$set('tab', 'fulfillment')">วิธีรับสินค้า</button>
         <button type="button" class="tab {{ $tab === 'deposit' ? 'is-active' : '' }}" wire:click="$set('tab', 'deposit')">มัดจำ</button>
         <button type="button" class="tab {{ $tab === 'academic' ? 'is-active' : '' }}" wire:click="$set('tab', 'academic')">ปีการศึกษา</button>
         <button type="button" class="tab {{ $tab === 'logo' ? 'is-active' : '' }}" wire:click="$set('tab', 'logo')">โลโก้</button>
@@ -153,11 +154,34 @@
                 </div>
             </form>
         </div>
+    @elseif ($tab === 'fulfillment')
+        <form class="panel" wire:submit="saveFulfillment" style="max-width:560px">
+            <div class="panel-head">วิธีรับสินค้า</div>
+            <div class="panel-body stack">
+                <p class="muted">เปิด/ปิดวิธีรับสินค้าที่ลูกค้าเลือกได้ตอนจอง และแก้ชื่อ/คำอธิบายที่ลูกค้าเห็น (ออเดอร์เดิมไม่ถูกเปลี่ยน) — ต้องเปิดอย่างน้อย 1 วิธี</p>
+                @foreach (\App\Enums\FulfillmentMethod::cases() as $method)
+                    <div class="stack" wire:key="fulfillment-{{ $method->value }}">
+                        <x-admin.switch wire:model="fulfillment.{{ $method->value }}.enabled">{{ $method->label() }}</x-admin.switch>
+                        <label class="field">
+                            ชื่อที่ลูกค้าเห็น
+                            <input class="input" type="text" maxlength="120" wire:model="fulfillment.{{ $method->value }}.label">
+                        </label>
+                        <label class="field">
+                            คำอธิบาย
+                            <input class="input" type="text" maxlength="200" wire:model="fulfillment.{{ $method->value }}.caption">
+                        </label>
+                    </div>
+                @endforeach
+                @error('fulfillment') <span class="error">{{ $message }}</span> @enderror
+                <button type="submit" class="btn btn-primary">บันทึกวิธีรับสินค้า</button>
+            </div>
+        </form>
     @elseif ($tab === 'deposit')
         <form class="panel" wire:submit="saveDeposit" style="max-width:420px">
             <div class="panel-head">จำนวนมัดจำ</div>
             <div class="panel-body stack">
-                <p class="muted">ตั้งเป็นบาทคงที่สำหรับออเดอร์รับเอง (ร้าน / หอประชุม) เมื่อยอดรวมสูงกว่ามัดจำ ลูกค้าเลือกจ่ายมัดจำหรือจ่ายเต็มได้ — ใส่ 0 เพื่อปิดตัวเลือกมัดจำ</p>
+                <p class="muted">ตั้งเป็นบาทคงที่สำหรับออเดอร์รับเอง (ร้าน / หอประชุม) เมื่อยอดรวมสูงกว่ามัดจำ ลูกค้าเลือกจ่ายมัดจำหรือจ่ายเต็มได้ — ปิดสวิตช์หรือใส่ 0 เพื่อซ่อนตัวเลือกมัดจำ (ปิดสวิตช์แล้วจำนวนเงินยังถูกเก็บไว้)</p>
+                <x-admin.switch wire:model="deposit_enabled">เปิดใช้การชำระมัดจำ</x-admin.switch>
                 <label class="field">
                     บาท
                     <input class="input" type="number" min="0" step="0.01" wire:model="deposit_amount">

@@ -9,6 +9,8 @@ class DepositSettingService
 {
     public const KEY = 'deposit_amount';
 
+    public const ENABLED_KEY = 'deposit_enabled';
+
     public function amount(): string
     {
         $value = Setting::query()->where('key', self::KEY)->value('value');
@@ -20,7 +22,18 @@ class DepositSettingService
         return number_format((float) $value, 2, '.', '');
     }
 
-    public function update(string $amount): void
+    public function isEnabled(): bool
+    {
+        $value = Setting::query()->where('key', self::ENABLED_KEY)->value('value');
+
+        if ($value === null || $value === '') {
+            return true;
+        }
+
+        return $value === '1';
+    }
+
+    public function update(string $amount, bool $enabled = true): void
     {
         $payload = Validator::make(
             ['amount' => $amount],
@@ -35,6 +48,11 @@ class DepositSettingService
         Setting::query()->updateOrCreate(
             ['key' => self::KEY],
             ['value' => number_format((float) $payload['amount'], 2, '.', '')],
+        );
+
+        Setting::query()->updateOrCreate(
+            ['key' => self::ENABLED_KEY],
+            ['value' => $enabled ? '1' : '0'],
         );
     }
 }

@@ -4,6 +4,7 @@ use App\Enums\FulfillmentMethod;
 use App\Enums\PaymentMode;
 use App\Services\Cart\CartService;
 use App\Services\Checkout\CheckoutService;
+use App\Services\Checkout\FulfillmentSettingService;
 use App\Services\Shipping\ShippingRateService;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Title;
@@ -37,8 +38,10 @@ new #[Title('ข้อมูลการจอง')] class extends Component
 
     public string $shipping_rate_id = '';
 
-    public function mount(CartService $cart, CheckoutService $checkout): void
+    public function mount(CartService $cart, CheckoutService $checkout, FulfillmentSettingService $fulfillmentSettings): void
     {
+        $this->fulfillment = $fulfillmentSettings->defaultMethod()->value;
+
         if ($cart->items()->isEmpty()) {
             $this->redirect(route('cart'), navigate: true);
 
@@ -56,7 +59,10 @@ new #[Title('ข้อมูลการจอง')] class extends Component
         $this->faculty = (string) ($draft['faculty'] ?? '');
         $this->major = (string) ($draft['major'] ?? '');
         $this->phone = (string) ($draft['phone'] ?? '');
-        $this->fulfillment = (string) ($draft['fulfillment'] ?? FulfillmentMethod::Bookstore->value);
+        $draftMethod = FulfillmentMethod::tryFrom((string) ($draft['fulfillment'] ?? ''));
+        $this->fulfillment = $draftMethod !== null && $fulfillmentSettings->isEnabled($draftMethod)
+            ? $draftMethod->value
+            : $fulfillmentSettings->defaultMethod()->value;
         $this->payment_mode = (string) ($draft['payment_mode'] ?? PaymentMode::Full->value);
         $this->address_line = (string) ($draft['address_line'] ?? '');
         $this->subdistrict = (string) ($draft['subdistrict'] ?? '');
@@ -106,7 +112,7 @@ new #[Title('ข้อมูลการจอง')] class extends Component
         $this->redirect(route('pay'), navigate: true);
     }
 
-    public function render(CheckoutService $checkout, CartService $cart, ShippingRateService $shipping)
+    public function render(CheckoutService $checkout, CartService $cart, ShippingRateService $shipping, FulfillmentSettingService $fulfillmentSettings)
     {
         $quote = [
             'subtotal' => $cart->subtotal(),
@@ -140,7 +146,8 @@ new #[Title('ข้อมูลการจอง')] class extends Component
 
         return $this->view([
             'faculties' => $checkout->faculties(),
-            'methods' => FulfillmentMethod::cases(),
+            'methods' => $fulfillmentSettings->enabledMethods(),
+            'fulfillmentSettings' => $fulfillmentSettings,
             'rates' => $shipping->active(),
             'quote' => $quote,
             'isPost' => $this->fulfillment === FulfillmentMethod::Post->value,
@@ -204,8 +211,8 @@ new #[Title('ข้อมูลการจอง')] class extends Component
                             wire:key="fulfill-{{ $method->value }}"
                             wire:model.live="fulfillment"
                             value="{{ $method->value }}"
-                            :title="$method->label()"
-                            :caption="$method->caption()"
+                            :title="$fulfillmentSettings->label($method)"
+                            :caption="$fulfillmentSettings->caption($method)"
                         />
                     @endforeach
                 </div>

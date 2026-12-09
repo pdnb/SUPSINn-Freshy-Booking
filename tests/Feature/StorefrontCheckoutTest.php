@@ -17,6 +17,7 @@ function pageShirt(): Product
     return app(CatalogService::class)->create([
         'name' => 'เสื้อ ปี 69',
         'type' => 'simple',
+        'requires_booking' => true,
         'price' => '350',
         'option_groups' => [
             ['key' => 'size', 'label' => 'ไซส์เสื้อ', 'values' => ['S', 'M', 'L']],
@@ -148,4 +149,15 @@ test('checkout field errors stay inline and do not toast', function () {
         ->call('save')
         ->assertHasErrors('student_id')
         ->assertNotDispatched('storefront-toast');
+});
+
+test('checkout hides deposit when the deposit switch is off', function () {
+    $shirt = pageShirt();
+    openBookingRound([$shirt]);
+    app(CartService::class)->add($shirt, ['options' => ['size' => 'M']], 3);
+    app(DepositSettingService::class)->update('500', false);
+
+    Livewire::test('pages::storefront.checkout')
+        ->set('fulfillment', FulfillmentMethod::Bookstore->value)
+        ->assertDontSee('มัดจำ ฿500');
 });

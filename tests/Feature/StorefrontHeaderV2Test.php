@@ -57,16 +57,19 @@ test('home search dropdown lists matching open products and keeps the grid intac
     $shirt = app(CatalogService::class)->create([
         'name' => 'เสื้อ ปี 69',
         'type' => 'simple',
+        'requires_booking' => true,
         'price' => '350',
     ]);
     $pants = app(CatalogService::class)->create([
         'name' => 'กางเกง ปี 69',
         'type' => 'simple',
+        'requires_booking' => true,
         'price' => '350',
     ]);
     app(CatalogService::class)->create([
         'name' => 'เสื้อนอกรอบ',
         'type' => 'simple',
+        'requires_booking' => true,
         'price' => '199',
     ]);
 
@@ -86,6 +89,7 @@ test('home search dropdown shows an empty state for unknown names', function () 
     $shirt = app(CatalogService::class)->create([
         'name' => 'เสื้อ ปี 69',
         'type' => 'simple',
+        'requires_booking' => true,
         'price' => '350',
     ]);
 

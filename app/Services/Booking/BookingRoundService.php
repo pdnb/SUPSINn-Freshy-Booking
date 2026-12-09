@@ -95,10 +95,13 @@ class BookingRoundService
 
         return Product::query()
             ->where('is_active', true)
-            ->whereHas('bookingRounds', function ($query) use ($at): void {
-                $query->where('is_enabled', true)
-                    ->where('starts_at', '<=', $at)
-                    ->where('ends_at', '>=', $at);
+            ->where(function ($query) use ($at): void {
+                $query->where('requires_booking', false)
+                    ->orWhereHas('bookingRounds', function ($rounds) use ($at): void {
+                        $rounds->where('is_enabled', true)
+                            ->where('starts_at', '<=', $at)
+                            ->where('ends_at', '>=', $at);
+                    });
             })
             ->with(['optionGroups.values', 'components.optionGroups.values', 'coverImage'])
             ->orderBy('name')

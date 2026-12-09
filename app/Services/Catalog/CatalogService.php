@@ -87,6 +87,7 @@ class CatalogService
                 'type' => $payload['type'],
                 'price' => $payload['price'],
                 'is_active' => $payload['is_active'] ?? true,
+                'requires_booking' => $payload['requires_booking'] ?? false,
             ]);
 
             $product->update(['slug' => 'product-'.$product->id]);
@@ -110,6 +111,7 @@ class CatalogService
                 'type' => $payload['type'],
                 'price' => $payload['price'],
                 'is_active' => $payload['is_active'] ?? $product->is_active,
+                'requires_booking' => $payload['requires_booking'] ?? $product->requires_booking,
             ]);
 
             $this->syncComposition($product, $payload);
@@ -188,6 +190,7 @@ class CatalogService
             'type' => $product->type->value,
             'price' => $product->price,
             'is_active' => false,
+            'requires_booking' => $product->requires_booking,
             'option_groups' => $product->type === ProductType::Simple
                 ? $this->groupsPayload($product->optionGroups)
                 : [],
@@ -227,6 +230,7 @@ class CatalogService
             'type' => ['required', Rule::enum(ProductType::class)],
             'price' => ['required', 'numeric', 'min:0'],
             'is_active' => ['sometimes', 'boolean'],
+            'requires_booking' => ['sometimes', 'boolean'],
             'option_groups' => ['nullable', 'array'],
             'option_groups.*.key' => ['required_with:option_groups', 'string', 'max:64'],
             'option_groups.*.label' => ['required_with:option_groups', 'string', 'max:255'],

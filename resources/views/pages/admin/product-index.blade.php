@@ -122,6 +122,9 @@ class extends Component
                                 <span class="pill {{ $product->is_active ? 'pill-active' : 'pill-draft' }}">
                                     {{ $product->is_active ? 'เผยแพร่' : 'ฉบับร่าง' }}
                                 </span>
+                                @if ($product->requires_booking)
+                                    <span class="pill pill-info">ต้องจอง</span>
+                                @endif
                             </td>
                             <td>
                                 <div class="row">

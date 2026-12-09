@@ -124,3 +124,20 @@ test('an end time before the start time is rejected', function () {
         'product_ids' => [],
     ]);
 })->throws(ValidationException::class);
+
+test('an always-available product is sold without any round', function () {
+    $always = Product::factory()->alwaysAvailable()->create();
+    $plain = Product::factory()->create();
+
+    expect(booking()->storefrontProducts()->pluck('id')->all())->toBe([$always->id])
+        ->and(booking()->isProductAvailable($always))->toBeTrue()
+        ->and(booking()->isProductAvailable($plain))->toBeFalse()
+        ->and(booking()->searchStorefrontProducts($always->name)->pluck('id')->all())->toBe([$always->id]);
+});
+
+test('an inactive always-available product is not sold', function () {
+    $draft = Product::factory()->alwaysAvailable()->create(['is_active' => false]);
+
+    expect(booking()->isProductAvailable($draft))->toBeFalse()
+        ->and(booking()->storefrontProducts())->toHaveCount(0);
+});

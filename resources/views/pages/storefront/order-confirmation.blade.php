@@ -381,8 +381,9 @@ new #[Title('คำสั่งซื้อ')] class extends Component
             <section class="mt-6">
                 <h2 class="font-semibold">จุดรับสินค้า</h2>
                 <x-storefront.card as="article" class="mt-3">
-                    <h3 class="font-medium">{{ $order->fulfillment->label() }}</h3>
-                    <p class="mt-1 text-sm text-muted">{{ $order->fulfillment->caption() }}</p>
+                    @php($fulfillmentSettings = app(\App\Services\Checkout\FulfillmentSettingService::class))
+                    <h3 class="font-medium">{{ $fulfillmentSettings->label($order->fulfillment) }}</h3>
+                    <p class="mt-1 text-sm text-muted">{{ $fulfillmentSettings->caption($order->fulfillment) }}</p>
                 </x-storefront.card>
             </section>
         @endif

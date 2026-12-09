@@ -177,3 +177,23 @@ test('clone into round rejects the same round or products that are not on the so
     expect(fn () => catalogService()->cloneIntoRound($round, $other, [$shirt->id + 999]))
         ->toThrow(ValidationException::class);
 });
+
+test('products default to sold without a booking round; the flag saves on update and copies on duplicate', function () {
+    $product = catalogService()->create([
+        'name' => 'ของที่ระลึก',
+        'type' => ProductType::Simple->value,
+        'price' => '100',
+    ]);
+
+    expect($product->requires_booking)->toBeFalse();
+
+    $updated = catalogService()->update($product, [
+        'name' => 'ของที่ระลึก',
+        'type' => ProductType::Simple->value,
+        'price' => '100',
+        'requires_booking' => true,
+    ]);
+
+    expect($updated->requires_booking)->toBeTrue()
+        ->and(catalogService()->duplicate($updated)->requires_booking)->toBeTrue();
+});

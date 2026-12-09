@@ -48,6 +48,10 @@
                             </label>
                         </div>
                     </div>
+                    <div class="field">
+                        <x-admin.switch wire:model="requires_booking">ต้องจองตามรอบ</x-admin.switch>
+                        <span class="hint">ปิดไว้ = ขายได้ตลอดทันทีที่เผยแพร่ / เปิด = ขายได้เฉพาะช่วงรอบจองที่มีสินค้านี้</span>
+                    </div>
                 </div>
             </section>
 
