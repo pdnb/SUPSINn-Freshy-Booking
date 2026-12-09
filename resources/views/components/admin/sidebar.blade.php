@@ -29,6 +29,7 @@
             'items' => [
                 ['id' => 'users', 'route' => 'admin.users', 'match' => 'admin.users', 'label' => 'ผู้ใช้', 'icon' => 'users'],
                 ['id' => 'settings', 'route' => 'admin.settings', 'match' => 'admin.settings', 'label' => 'ตั้งค่า', 'icon' => 'cog-6-tooth'],
+                ['id' => 'manual', 'route' => 'admin.manual', 'match' => 'admin.manual', 'label' => 'คู่มือ', 'icon' => 'book-open'],
             ],
         ],
     ];
