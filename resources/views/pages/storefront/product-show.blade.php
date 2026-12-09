@@ -184,7 +184,7 @@ new #[Title('รายละเอียดสินค้า')] class extends C
             @if ($product->description)
                 <p class="mt-3 text-sm text-muted">{{ $product->description }}</p>
             @elseif ($product->type === \App\Enums\ProductType::Bundle)
-                <p class="mt-3 text-sm text-muted">ชุดนี้บังคับซื้อครบทุกชิ้น กรุณาเลือกตัวเลือกให้ครบก่อนเพิ่มตะกร้า</p>
+                <p class="mt-3 text-sm text-muted">ชุดนี้จำเป็นต้องซื้อครบทุกชิ้น กรุณาเลือกตัวเลือกให้ครบก่อนเพิ่มตะกร้า</p>
             @endif
             @if ($product->type === \App\Enums\ProductType::Simple && $product->sizeChartUrl())
                 <x-storefront.size-chart class="mt-3" :url="$product->sizeChartUrl()" />
