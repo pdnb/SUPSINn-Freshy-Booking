@@ -22,6 +22,7 @@ class CampaignSeeder extends Seeder
             'name' => 'ชุดเฟรชชี่ ปี 69 — เสื้อ',
             'description' => 'ซื้อแยกได้ ระบุไซส์ได้ต่อรายการ',
             'type' => ProductType::Simple->value,
+            'requires_booking' => true,
             'price' => '350.00',
             'is_active' => true,
             'option_groups' => [
@@ -37,6 +38,7 @@ class CampaignSeeder extends Seeder
             'name' => 'ชุดเฟรชชี่ ปี 69 — กางเกง',
             'description' => 'ซื้อแยกได้ ระบุไซส์ได้ต่อรายการ',
             'type' => ProductType::Simple->value,
+            'requires_booking' => true,
             'price' => '350.00',
             'is_active' => true,
             'option_groups' => [
@@ -52,6 +54,7 @@ class CampaignSeeder extends Seeder
             'name' => 'SRU คอมโบเซ็ต ปี 70',
             'description' => 'บังคับซื้อทั้งชุด ไม่ขายแยกชิ้น',
             'type' => ProductType::Bundle->value,
+            'requires_booking' => true,
             'price' => '1290.00',
             'is_active' => true,
             'components' => [

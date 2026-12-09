@@ -25,6 +25,7 @@ test('db seed prepares a bookable 69/70 campaign', function () {
 
     expect($shirt)->not->toBeNull()
         ->and($shirt->type)->toBe(ProductType::Simple)
+        ->and($shirt->requires_booking)->toBeTrue()
         ->and($shirt->optionGroups)->toHaveCount(1)
         ->and($pants)->not->toBeNull()
         ->and($pants->type)->toBe(ProductType::Simple)
