@@ -179,9 +179,6 @@ new #[Title('รายละเอียดสินค้า')] class extends C
         @endif
 
         <section class="border-b border-border bg-surface px-4 py-5">
-            <x-storefront.badge>
-                {{ $product->type === \App\Enums\ProductType::Bundle ? 'คอมโบ · ไม่ขายแยก' : 'ซื้อแยกได้' }}
-            </x-storefront.badge>
             <h2 class="mt-2 text-xl font-semibold">{{ $product->name }}</h2>
             <x-storefront.price :amount="$product->price" size="lg" class="mt-1" />
             @if ($product->description)
