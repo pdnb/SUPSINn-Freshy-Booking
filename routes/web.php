@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\ManualPdfController;
 use App\Http\Controllers\Admin\OrderSlipController;
 use App\Http\Controllers\Admin\PackingExportController;
 use App\Http\Controllers\Admin\ProductionExportController;
@@ -68,5 +69,7 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
         Route::livewire('/inventory', 'pages::admin.inventory')->name('inventory');
         Route::livewire('/users', 'pages::admin.users')->name('users');
         Route::livewire('/settings', 'pages::admin.settings')->name('settings');
+        Route::get('/manual/pdf', ManualPdfController::class)->name('manual.pdf');
+        Route::livewire('/manual', 'pages::admin.manual')->name('manual');
     });
 });
