@@ -56,7 +56,7 @@ class extends Component
         <a class="btn btn-primary" href="{{ route('admin.orders') }}">ดูออเดอร์</a>
     </div>
 
-    <div class="grid-3" style="margin-bottom: 20px;">
+    <div class="grid-3 mb-lg">
         <article class="kpi">
             <div class="label">คิวรอตรวจ</div>
             <div class="value">{{ $pendingCount }}</div>

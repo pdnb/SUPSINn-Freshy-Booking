@@ -13,7 +13,6 @@
         <x-admin.sidebar />
         <div class="admin-frame">
             <header class="topbar">
-                <p class="muted"></p>
                 <div class="topbar-actions">
                     <span class="muted">{{ auth()->user()?->name }}</span>
                     <form method="POST" action="{{ route('admin.logout') }}">

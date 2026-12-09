@@ -36,10 +36,10 @@
 
 <aside class="sidebar">
     <a class="sidebar-brand" href="{{ route('admin.dashboard') }}">
-        <div class="sidebar-mark">SR</div>
+        <div class="sidebar-mark">{{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr(config('app.name'), 0, 2)) }}</div>
         <div>
-            <strong>Admin Console</strong>
-            <span>{{ config('app.name') }}</span>
+            <strong>{{ config('app.name') }}</strong>
+            <span>แอดมิน</span>
         </div>
     </a>
     <nav aria-label="เมนูแอดมิน">
