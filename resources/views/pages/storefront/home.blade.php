@@ -178,9 +178,6 @@ new #[Title('SRU Shop')] class extends Component
                                         </div>
                                     @endif
                                     <div class="flex flex-1 flex-col gap-1 p-3">
-                                        <x-storefront.badge>
-                                            {{ $product->type === \App\Enums\ProductType::Bundle ? 'ซื้อทั้งชุด' : 'ซื้อแยกได้' }}
-                                        </x-storefront.badge>
                                         <span class="font-medium">{{ $product->name }}</span>
                                         <x-storefront.price :amount="$product->price" size="sm" class="mt-auto" />
                                     </div>
