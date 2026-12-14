@@ -91,6 +91,7 @@ class extends Component
         $this->sizeChartPath = $product->size_chart_path;
         $this->optionGroups = $product->optionGroups->map(fn ($group) => $this->groupFromModel($group))->all();
         $this->components = $product->components->map(fn ($component) => [
+            'uid' => Str::random(6),
             'name' => $component->name,
             'size_chart_path' => $component->size_chart_path,
             'option_groups' => $component->optionGroups->map(fn ($group) => $this->groupFromModel($group))->all(),
@@ -177,6 +178,7 @@ class extends Component
     public function addComponent(): void
     {
         $this->components[] = [
+            'uid' => Str::random(6),
             'name' => '',
             'size_chart_path' => null,
             'option_groups' => [$this->blankOptionGroup('size', 'ไซส์', ['S', 'M', 'L'])],
@@ -208,6 +210,64 @@ class extends Component
         $this->componentSizeChartUploads = collect($this->componentSizeChartUploads)
             ->mapWithKeys(fn (TemporaryUploadedFile $file, int $key): array => [$key > $index ? $key - 1 : $key => $file])
             ->all();
+    }
+
+    public function moveComponent(int $from, int $to): void
+    {
+        $order = $this->moved(array_keys($this->components), $from, $to);
+        $components = [];
+        $uploads = [];
+
+        foreach ($order as $newIndex => $oldIndex) {
+            $components[] = $this->components[$oldIndex];
+
+            if (isset($this->componentSizeChartUploads[$oldIndex])) {
+                $uploads[$newIndex] = $this->componentSizeChartUploads[$oldIndex];
+            }
+        }
+
+        $this->components = $components;
+        $this->componentSizeChartUploads = $uploads;
+
+        // Errors are keyed by position, so they would now point at a different component.
+        $this->resetErrorBag(array_map(fn (int $index): string => "components.{$index}.option_groups", array_keys($components)));
+    }
+
+    public function moveOptionGroup(int $from, int $to): void
+    {
+        $this->optionGroups = $this->movedGroups($this->optionGroups, $from, $to, 'option_groups');
+    }
+
+    public function moveComponentOptionGroup(int $componentIndex, int $from, int $to): void
+    {
+        if (! isset($this->components[$componentIndex])) {
+            return;
+        }
+
+        $this->components[$componentIndex]['option_groups'] = $this->movedGroups(
+            $this->components[$componentIndex]['option_groups'],
+            $from,
+            $to,
+            "components.{$componentIndex}.option_groups",
+        );
+    }
+
+    /**
+     * Handles a chip drop. `$item` is the chip's 1-based position and `$path` is "group" or "component.group".
+     */
+    public function sortOptionValues(int $item, int $position, string $path): void
+    {
+        $indexes = array_map('intval', explode('.', $path));
+        $key = count($indexes) === 2
+            ? "components.{$indexes[0]}.option_groups.{$indexes[1]}.values"
+            : "optionGroups.{$indexes[0]}.values";
+        $values = data_get($this, $key);
+
+        if (! is_array($values)) {
+            return;
+        }
+
+        data_set($this, $key, $this->moved($values, $item - 1, $position));
     }
 
     public function removeSizeChart(): void
@@ -509,6 +569,51 @@ class extends Component
         return $this->view([
             'product' => $product,
         ]);
+    }
+
+    /**
+     * @template TItem
+     *
+     * @param  list<TItem>  $items
+     * @return list<TItem>
+     */
+    private function moved(array $items, int $from, int $to): array
+    {
+        if (! isset($items[$from], $items[$to])) {
+            return $items;
+        }
+
+        array_splice($items, $to, 0, array_splice($items, $from, 1));
+
+        return $items;
+    }
+
+    /**
+     * Keeps the old order when the move would put a dependent group above its parent.
+     *
+     * @param  list<array{key: string, label: string, values: list<string>, depends_on_key: string|null, depends_on_values: array<string, list<string>>|null}>  $groups
+     * @return list<array{key: string, label: string, values: list<string>, depends_on_key: string|null, depends_on_values: array<string, list<string>>|null}>
+     */
+    private function movedGroups(array $groups, int $from, int $to, string $errorKey): array
+    {
+        $moved = $this->moved($groups, $from, $to);
+        $seenKeys = [];
+
+        foreach ($moved as $group) {
+            $parentKey = $group['depends_on_key'] ?? null;
+
+            if ($parentKey !== null && $parentKey !== '' && ! in_array($parentKey, $seenKeys, true)) {
+                $this->addError($errorKey, 'กลุ่มต้นทางต้องอยู่ก่อนกลุ่มที่ขึ้นกับ');
+
+                return $groups;
+            }
+
+            $seenKeys[] = $group['key'];
+        }
+
+        $this->resetErrorBag($errorKey);
+
+        return $moved;
     }
 
     /**

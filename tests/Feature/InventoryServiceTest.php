@@ -42,7 +42,7 @@ test('inventory lists catalog choices with zero on hand by default', function ()
     $rows = inventory()->list();
 
     expect($rows)->toHaveCount(3)
-        ->and($rows[0]['choice_value'])->toBe('L')
+        ->and(array_column($rows, 'choice_value'))->toBe(['S', 'M', 'L'])
         ->and($rows[0]['on_hand'])->toBe(0)
         ->and($rows[0]['confirmed_qty'])->toBe(0)
         ->and($rows[0]['is_low'])->toBeFalse();

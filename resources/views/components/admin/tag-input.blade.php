@@ -4,6 +4,8 @@
     'addArgs' => [],
     'removeMethod',
     'removeArgs' => [],
+    'reorderMethod' => null,
+    'reorderId' => null,
     'placeholder' => 'พิมพ์แล้วกด Enter',
 ])
 
@@ -23,19 +25,28 @@
     x-data="{ draft: '' }"
     x-on:click="$refs.draft.focus()"
 >
-    @foreach ($tags as $valueIndex => $tag)
-        <span class="tag-chip" wire:key="tag-{{ $valueIndex }}-{{ $tag }}">
-            <span>{{ $tag }}</span>
-            <button
-                type="button"
-                class="tag-chip-remove"
-                wire:click="{{ $removeMethod }}({{ $removeCallPrefix }}{{ $valueIndex }})"
-                aria-label="ลบ {{ $tag }}"
+    {{-- Chips get their own list so Livewire's sort markers never wrap the text field. --}}
+    <div class="tag-chips" @if ($reorderMethod) wire:sort="{{ $reorderMethod }}" wire:sort:group-id="{{ $reorderId }}" @endif>
+        @foreach ($tags as $valueIndex => $tag)
+            <span
+                @class(['tag-chip', 'is-sortable' => $reorderMethod])
+                wire:key="tag-{{ $valueIndex }}-{{ $tag }}"
+                {{-- 1-based: Sortable ignores a key of 0, and Livewire evaluates the key as JavaScript. --}}
+                @if ($reorderMethod) wire:sort:item="{{ $valueIndex + 1 }}" @endif
             >
-                <x-icon name="x-mark" size="sm" />
-            </button>
-        </span>
-    @endforeach
+                <span>{{ $tag }}</span>
+                <button
+                    type="button"
+                    class="tag-chip-remove"
+                    wire:click="{{ $removeMethod }}({{ $removeCallPrefix }}{{ $valueIndex }})"
+                    wire:sort:ignore
+                    aria-label="ลบ {{ $tag }}"
+                >
+                    <x-icon name="x-mark" size="sm" />
+                </button>
+            </span>
+        @endforeach
+    </div>
     <input
         x-ref="draft"
         type="text"

@@ -537,6 +537,15 @@ h3 { font-size: var(--fs-h3); line-height: 1.35; }
   outline: 2px solid var(--accent-soft);
   border-color: var(--accent);
 }
+.tag-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 100%;
+}
+.tag-chips:empty { display: none; }
+.tag-chip.is-sortable { cursor: grab; user-select: none; }
+.tag-chip.is-sortable:active { cursor: grabbing; }
 .tag-chip {
   display: inline-flex;
   align-items: center;
@@ -683,6 +692,13 @@ h3 { font-size: var(--fs-h3); line-height: 1.35; }
   background: var(--surface);
 }
 .option-group-dependency { margin-top: 4px; }
+.sort-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-sm);
+}
+.sort-controls .icon-btn:disabled { opacity: 0.35; cursor: default; }
 .dependency-allow-row {
   display: grid;
   gap: 6px;

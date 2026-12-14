@@ -3,6 +3,7 @@
 use App\Enums\OrderStatus;
 use App\Models\BookingRound;
 use App\Models\Order;
+use App\Services\Catalog\CatalogService;
 use App\Services\Production\ProductionSummaryService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
@@ -125,4 +126,30 @@ test('it does not mix quantities from another booking round', function () {
 
     expect($rows)->toHaveCount(1)
         ->and($rows[0]['qty'])->toBe(1);
+});
+
+test('it orders choices the way the product lists them', function () {
+    $product = app(CatalogService::class)->create([
+        'name' => 'คอมโบ',
+        'type' => 'bundle',
+        'price' => '900',
+        'components' => [
+            ['name' => 'เสื้อ', 'option_groups' => [['key' => 'size', 'label' => 'ไซส์', 'values' => ['S', 'M', 'L']]]],
+            ['name' => 'กางเกง', 'option_groups' => [['key' => 'size', 'label' => 'ไซส์', 'values' => ['30', '28']]]],
+        ],
+    ]);
+    $order = Order::factory()->create(['status' => OrderStatus::Confirmed]);
+
+    foreach ([['กางเกง', '28'], ['เสื้อ', 'L'], ['เสื้อ', 'AAA'], ['กางเกง', '30'], ['เสื้อ', 'S'], ['เสื้อ', 'M']] as [$component, $value]) {
+        $order->items()->create([
+            'product_id' => $product->id,
+            'name' => $product->name,
+            'price' => '900',
+            'qty' => 1,
+            'choices' => [['label' => $component.' · ไซส์', 'value' => $value]],
+        ]);
+    }
+
+    expect(array_column(productionSummary()->summarize(), 'choice_value'))
+        ->toBe(['S', 'M', 'L', 'AAA', '30', '28']);
 });

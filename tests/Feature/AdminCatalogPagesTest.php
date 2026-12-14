@@ -734,3 +734,93 @@ test('product editor rejects a non-image size chart and stores nothing', functio
     expect(Product::query()->where('name', 'เสื้อเสีย')->exists())->toBeFalse()
         ->and(Storage::disk('public')->allFiles('size-charts'))->toBe([]);
 });
+
+test('product editor reorders option values and groups and saves that order', function () {
+    $staff = User::factory()->create();
+
+    Livewire::actingAs($staff)
+        ->test('pages::admin.product-edit')
+        ->set('name', 'เสื้อเรียงลำดับ')
+        ->set('price', '350')
+        ->set('optionGroups', [
+            ['key' => 'size', 'label' => 'ไซส์', 'values' => ['S', 'M', 'L'], 'depends_on_key' => null, 'depends_on_values' => null],
+            ['key' => 'color', 'label' => 'สี', 'values' => ['ดำ', 'ขาว'], 'depends_on_key' => null, 'depends_on_values' => null],
+        ])
+        ->assertSeeHtml('wire:sort="sortOptionValues" wire:sort:group-id="0"')
+        ->assertSeeHtml('wire:sort:item="1"')
+        ->assertSeeHtml('aria-label="เลื่อนกลุ่มที่ 2 ขึ้น"')
+        ->call('sortOptionValues', 3, 0, '0')
+        ->assertSet('optionGroups.0.values', ['L', 'S', 'M'])
+        ->call('moveOptionGroup', 1, 0)
+        ->call('moveOptionGroup', 0, -1)
+        ->call('publish')
+        ->assertHasNoErrors();
+
+    $groups = Product::query()->where('name', 'เสื้อเรียงลำดับ')->firstOrFail()->optionGroups;
+
+    expect($groups->pluck('label')->all())->toBe(['สี', 'ไซส์'])
+        ->and($groups[1]->values->pluck('value')->all())->toBe(['L', 'S', 'M']);
+});
+
+test('product editor does not move a dependent option group above its parent', function () {
+    $staff = User::factory()->create();
+
+    Livewire::actingAs($staff)
+        ->test('pages::admin.product-edit')
+        ->set('optionGroups', [
+            ['key' => 'gender', 'label' => 'เพศ', 'values' => ['ชาย'], 'depends_on_key' => null, 'depends_on_values' => null],
+            ['key' => 'size', 'label' => 'ไซส์', 'values' => ['S'], 'depends_on_key' => 'gender', 'depends_on_values' => ['ชาย' => ['S']]],
+        ])
+        ->call('moveOptionGroup', 1, 0)
+        ->assertHasErrors('option_groups')
+        ->assertSee('กลุ่มต้นทางต้องอยู่ก่อนกลุ่มที่ขึ้นกับ')
+        ->assertSet('optionGroups.0.key', 'gender')
+        ->assertSet('optionGroups.1.depends_on_values', ['ชาย' => ['S']]);
+});
+
+test('product editor reorders bundle components with their pending size charts and options', function () {
+    Storage::fake('public');
+    $staff = User::factory()->create();
+    $group = fn (string $key, string $label, array $values, ?string $parent = null): array => [
+        'key' => $key,
+        'label' => $label,
+        'values' => $values,
+        'depends_on_key' => $parent,
+        'depends_on_values' => $parent === null ? null : ['ชาย' => $values],
+    ];
+
+    $editor = Livewire::actingAs($staff)
+        ->test('pages::admin.product-edit')
+        ->set('name', 'ชุดเรียงลำดับ')
+        ->set('price', '900')
+        ->set('type', 'bundle')
+        ->set('components', [
+            ['name' => 'เสื้อ', 'size_chart_path' => null, 'option_groups' => [
+                $group('gender', 'เพศ', ['ชาย']),
+                $group('size', 'ไซส์', ['S', 'M'], 'gender'),
+            ]],
+            ['name' => 'กางเกง', 'size_chart_path' => null, 'option_groups' => [
+                $group('size', 'ไซส์', ['28', '30']),
+            ]],
+        ])
+        ->set('componentSizeChartUploads.0', UploadedFile::fake()->image('shirt.png'))
+        ->assertSeeHtml('aria-label="เลื่อนสินค้าชิ้นที่ 2 ขึ้น"')
+        ->call('moveComponentOptionGroup', 0, 1, 0)
+        ->assertHasErrors('components.0.option_groups')
+        ->call('sortOptionValues', 2, 0, '0.1')
+        ->assertSet('components.0.option_groups.1.values', ['M', 'S'])
+        ->call('moveComponent', 1, 0)
+        ->assertSet('components.0.name', 'กางเกง')
+        ->assertSet('components.1.name', 'เสื้อ');
+
+    expect(array_keys($editor->get('componentSizeChartUploads')))->toBe([1]);
+
+    $editor->call('publish')->assertHasNoErrors();
+
+    $components = Product::query()->where('name', 'ชุดเรียงลำดับ')->firstOrFail()->components;
+
+    expect($components->pluck('name')->all())->toBe(['กางเกง', 'เสื้อ'])
+        ->and($components[0]->size_chart_path)->toBeNull()
+        ->and($components[1]->size_chart_path)->not->toBeNull()
+        ->and($components[1]->optionGroups[1]->values->pluck('value')->all())->toBe(['M', 'S']);
+});
