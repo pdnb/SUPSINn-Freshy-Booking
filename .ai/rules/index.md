@@ -5,13 +5,14 @@ Before planning or editing, find the row whose globs match the file's path and r
 | Applies to | Rule file |
 | --- | --- |
 | app/Auth/**, app/Http/Controllers/Auth/**, app/Http/Middleware/EnsureAdminAccess.php, app/Services/Auth/**, app/Models/User.php, resources/views/pages/admin/login.blade.php, resources/views/pages/admin/pending-access.blade.php, resources/views/pages/admin/users.blade.php, routes/web.php, bootstrap/app.php, config/services.php | .ai/rules/admin-auth0.md |
-| resources/views/pages/admin/pickup.blade.php, resources/css/admin.css | .ai/rules/admin-pickup.md |
 | resources/views/pages/admin/manual*, public/images/manual/**, tools/manual-screenshots/** | .ai/rules/admin-manual.md |
+| resources/views/pages/admin/pickup.blade.php, resources/css/admin.css | .ai/rules/admin-pickup.md |
 | resources/views/pages/admin/rounds.blade.php, resources/views/pages/admin/round-edit.blade.php, resources/views/components/admin/product-picker.blade.php | .ai/rules/admin-rounds.md |
 | resources/views/pages/admin/**, resources/views/components/admin/**, resources/views/layouts/admin.blade.php | .ai/rules/admin-toast.md |
 | resources/views/pages/admin/**, resources/views/layouts/admin.blade.php, resources/views/components/admin/**, resources/css/admin.css | .ai/rules/admin.md |
 | app/Services/Booking/** | .ai/rules/booking.md |
 | resources/views/components/storefront/header.blade.php, resources/views/components/storefront/header-v2.blade.php, resources/views/pages/admin/login.blade.php, resources/views/pages/admin/pending-access.blade.php, resources/views/pages/admin/settings/**, resources/views/components/admin/sidebar.blade.php, resources/views/layouts/admin.blade.php, resources/views/pages/storefront/home.blade.php, config/app.php | .ai/rules/brand-name.md |
+| app/Services/{Catalog,Production,Inventory}/** | .ai/rules/catalog-production-inventory.md |
 | app/Services/Catalog/** | .ai/rules/catalog.md |
 | app/Services/Checkout/**, resources/views/pages/storefront/checkout.blade.php | .ai/rules/checkout-shipping.md |
 | app/Services/Catalog/**, app/Services/Cart/**, app/Models/ProductOptionGroup.php, resources/views/pages/admin/product-edit/**, resources/views/components/admin/option-group-dependency.blade.php, resources/views/pages/storefront/product-show.blade.php | .ai/rules/conditional-options.md |

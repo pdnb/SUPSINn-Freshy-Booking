@@ -7,6 +7,7 @@ use App\Models\InventoryItem;
 use App\Models\Product;
 use App\Models\User;
 use App\Services\Catalog\CatalogService;
+use App\Services\Catalog\ChoiceOrder;
 use App\Services\Production\ProductionSummaryService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -16,6 +17,7 @@ class InventoryService
     public function __construct(
         private CatalogService $catalog,
         private ProductionSummaryService $production,
+        private ChoiceOrder $choiceOrder,
     ) {}
 
     /**
@@ -124,10 +126,7 @@ class InventoryService
             $list = array_values(array_filter($list, fn (array $row): bool => ! $row['is_low']));
         }
 
-        usort($list, fn (array $left, array $right): int => [$left['product_name'], $left['choice_label'], $left['choice_value']]
-            <=> [$right['product_name'], $right['choice_label'], $right['choice_value']]);
-
-        return $list;
+        return $this->choiceOrder->sort($list);
     }
 
     public function adjust(

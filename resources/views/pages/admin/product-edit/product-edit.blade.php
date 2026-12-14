@@ -78,7 +78,15 @@
                                 <button type="button" class="btn btn-ghost btn-sm" wire:click="addOptionGroup">เพิ่มกลุ่ม</button>
                             </div>
                             @foreach ($optionGroups as $index => $optionGroupRow)
-                                <div class="option-group-block" wire:key="og-{{ $index }}">
+                                <div class="option-group-block" wire:key="og-{{ $index }}-{{ $optionGroupRow['key'] }}">
+                                    @if (count($optionGroups) > 1)
+                                        <x-admin.sort-controls
+                                            label="กลุ่มที่ {{ $index + 1 }}"
+                                            method="moveOptionGroup"
+                                            :index="$index"
+                                            :count="count($optionGroups)"
+                                        />
+                                    @endif
                                     <div class="field-row option-group-row">
                                         <div class="field">
                                             <label>Label</label>
@@ -92,6 +100,8 @@
                                                 :add-args="[$index]"
                                                 remove-method="removeOptionGroupValue"
                                                 :remove-args="[$index]"
+                                                reorder-method="sortOptionValues"
+                                                reorder-id="{{ $index }}"
                                             />
                                         </div>
                                         <button type="button" class="icon-btn" wire:click="askRemoveOptionGroup({{ $index }})" aria-label="ลบกลุ่ม">
@@ -133,7 +143,15 @@
                             </div>
                             @error('components') <span class="error">{{ $message }}</span> @enderror
                             @foreach ($components as $index => $component)
-                                <div class="card stack" wire:key="comp-{{ $index }}">
+                                <div class="card stack" wire:key="comp-{{ $index }}-{{ $component['uid'] ?? '' }}">
+                                    @if (count($components) > 1)
+                                        <x-admin.sort-controls
+                                            label="สินค้าชิ้นที่ {{ $index + 1 }}"
+                                            method="moveComponent"
+                                            :index="$index"
+                                            :count="count($components)"
+                                        />
+                                    @endif
                                     <div class="field">
                                         <label>ชื่อสินค้า</label>
                                         <input class="input" type="text" wire:model="components.{{ $index }}.name">
@@ -156,7 +174,16 @@
                                         <button type="button" class="btn btn-ghost btn-sm" wire:click="addComponentOptionGroup({{ $index }})">เพิ่มตัวเลือก</button>
                                     </div>
                                     @foreach ($component['option_groups'] as $groupIndex => $optionGroupRow)
-                                        <div class="option-group-block" wire:key="comp-{{ $index }}-og-{{ $groupIndex }}">
+                                        <div class="option-group-block" wire:key="comp-{{ $index }}-og-{{ $groupIndex }}-{{ $optionGroupRow['key'] }}">
+                                            @if (count($components[$index]['option_groups']) > 1)
+                                                <x-admin.sort-controls
+                                                    label="ตัวเลือกที่ {{ $groupIndex + 1 }} ของสินค้าชิ้นที่ {{ $index + 1 }}"
+                                                    method="moveComponentOptionGroup"
+                                                    :args="[$index]"
+                                                    :index="$groupIndex"
+                                                    :count="count($components[$index]['option_groups'])"
+                                                />
+                                            @endif
                                             <div class="field-row option-group-row">
                                                 <div class="field">
                                                     <label>Label</label>
@@ -170,6 +197,8 @@
                                                         :add-args="[$index, $groupIndex]"
                                                         remove-method="removeComponentOptionGroupValue"
                                                         :remove-args="[$index, $groupIndex]"
+                                                        reorder-method="sortOptionValues"
+                                                        reorder-id="{{ $index }}.{{ $groupIndex }}"
                                                     />
                                                 </div>
                                                 <button type="button" class="icon-btn" wire:click="askRemoveComponentOptionGroup({{ $index }}, {{ $groupIndex }})" aria-label="ลบกลุ่ม">
@@ -188,6 +217,7 @@
                                             @endif
                                         </div>
                                     @endforeach
+                                    @error("components.{$index}.option_groups") <span class="error">{{ $message }}</span> @enderror
                                     <button type="button" class="btn btn-ghost btn-sm" wire:click="askRemoveComponent({{ $index }})">ลบสินค้า</button>
                                 </div>
                             @endforeach

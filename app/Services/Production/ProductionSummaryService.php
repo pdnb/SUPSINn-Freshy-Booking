@@ -4,12 +4,16 @@ namespace App\Services\Production;
 
 use App\Enums\OrderStatus;
 use App\Models\Order;
+use App\Services\Catalog\ChoiceOrder;
 use App\Services\Checkout\CheckoutService;
 use Illuminate\Support\Collection;
 
 class ProductionSummaryService
 {
-    public function __construct(private CheckoutService $checkout) {}
+    public function __construct(
+        private CheckoutService $checkout,
+        private ChoiceOrder $choiceOrder,
+    ) {}
 
     /**
      * @return list<OrderStatus>
@@ -60,14 +64,7 @@ class ProductionSummaryService
             }
         }
 
-        $rows = array_values($buckets);
-
-        usort($rows, function (array $left, array $right): int {
-            return [$left['product_name'], $left['choice_label'], $left['choice_value']]
-                <=> [$right['product_name'], $right['choice_label'], $right['choice_value']];
-        });
-
-        return $rows;
+        return $this->choiceOrder->sort(array_values($buckets));
     }
 
     /**
