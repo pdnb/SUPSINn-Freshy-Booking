@@ -27,5 +27,6 @@ Before planning or editing, find the row whose globs match the file's path and r
 | resources/views/components/storefront/**, resources/views/pages/storefront/**, resources/css/app.css | .ai/rules/storefront-design-system.md |
 | resources/views/pages/storefront/**, resources/views/components/storefront/**, resources/views/layouts/app.blade.php | .ai/rules/storefront-livewire-loading.md |
 | resources/views/pages/storefront/**, resources/views/components/storefront/**, resources/views/layouts/app.blade.php | .ai/rules/storefront-toast.md |
+| resources/views/{pages,components}/storefront/** | .ai/rules/storefront.md |
 | resources/views/**, app/Support/ThaiDate.php, app/Providers/AppServiceProvider.php | .ai/rules/thai-date.md |
 | resources/views/** | .ai/rules/views.md |
