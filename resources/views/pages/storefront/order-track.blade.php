@@ -60,8 +60,8 @@ new #[Title('คำสั่งซื้อ')] class extends Component
             'student_id' => ['required', 'string', 'regex:/^\d{8,13}$/'],
             'phone' => ['required', 'string', 'regex:/^0\d{8,9}$/'],
         ], [
-            'student_id.required' => 'กรุณากรอกรหัสนักศึกษา',
-            'student_id.regex' => 'รหัสนักศึกษาไม่ถูกต้อง',
+            'student_id.required' => 'กรุณากรอกรหัสนักศึกษา/เลขบัตรประชาชน',
+            'student_id.regex' => 'รหัสนักศึกษา/เลขบัตรประชาชนไม่ถูกต้อง',
             'phone.required' => 'กรุณากรอกเบอร์โทรศัพท์',
             'phone.regex' => 'เบอร์โทรศัพท์ไม่ถูกต้อง',
         ]);
@@ -133,7 +133,7 @@ new #[Title('คำสั่งซื้อ')] class extends Component
             <x-storefront.card as="section" class="mt-6 space-y-4">
                 <h2 class="text-base font-semibold">ค้นหาคำสั่งซื้อ</h2>
 
-                <x-storefront.field label="รหัสนักศึกษา" name="student_id">
+                <x-storefront.field label="รหัสนักศึกษา/เลขบัตรประชาชน" name="student_id">
                     <x-storefront.input id="student_id" type="text" inputmode="numeric" autocomplete="off" wire:model="student_id" />
                 </x-storefront.field>
 

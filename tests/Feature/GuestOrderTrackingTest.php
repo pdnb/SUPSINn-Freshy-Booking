@@ -152,7 +152,7 @@ test('the orders page shows a lookup form when the guest has no tracking link', 
     $this->get(route('orders.index'))
         ->assertOk()
         ->assertSee('ค้นหาคำสั่งซื้อ', false)
-        ->assertSee('รหัสนักศึกษา', false)
+        ->assertSee('รหัสนักศึกษา/เลขบัตรประชาชน', false)
         ->assertSee('เบอร์โทรศัพท์', false)
         ->assertSee('ค้นหา', false)
         ->assertSeeHtml('wire:click="search"')
@@ -499,6 +499,30 @@ test('a guest can list matching orders by student id and phone', function () {
         ]));
 });
 
+test('a guest can look up and view an order booked with a national id', function () {
+    $order = Order::factory()->create([
+        'number' => 'FRNATID01',
+        'tracking_token' => str_repeat('n', 40),
+        'student_id' => '1234567890121',
+        'phone' => '0877777777',
+    ]);
+
+    Livewire::test('pages::storefront.order-track')
+        ->set('student_id', '1234567890121')
+        ->set('phone', '0877777777')
+        ->call('search')
+        ->assertHasNoErrors()
+        ->assertSee('FRNATID01');
+
+    $this->get(route('orders.confirmation', [
+        'order' => $order,
+        'token' => $order->tracking_token,
+    ]))
+        ->assertOk()
+        ->assertSee('รหัสนักศึกษา/เลขบัตรประชาชน', false)
+        ->assertSee('1234567890121', false);
+});
+
 test('a mismatched student id or phone does not reveal orders', function () {
     Order::factory()->create([
         'number' => 'FRSECRET2',
@@ -523,7 +547,7 @@ test('guest order lookup rejects invalid student id and phone formats', function
         ->set('phone', '0812345678')
         ->call('search')
         ->assertHasErrors(['student_id'])
-        ->assertSee('รหัสนักศึกษาไม่ถูกต้อง');
+        ->assertSee('รหัสนักศึกษา/เลขบัตรประชาชนไม่ถูกต้อง');
 
     Livewire::test('pages::storefront.order-track')
         ->set('student_id', '67011234567')

@@ -242,7 +242,7 @@ new #[Title('คำสั่งซื้อ')] class extends Component
                             <dd class="text-right">{{ $order->full_name }}</dd>
                         </div>
                         <div class="flex justify-between gap-3 border-b border-border py-2">
-                            <dt class="text-muted">รหัสนักศึกษา</dt>
+                            <dt class="text-muted">รหัสนักศึกษา/เลขบัตรประชาชน</dt>
                             <dd class="text-right">{{ $order->student_id }}</dd>
                         </div>
                         <div class="flex justify-between gap-3 border-b border-border py-2">
