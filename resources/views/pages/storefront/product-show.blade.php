@@ -19,6 +19,12 @@ new #[Title('รายละเอียดสินค้า')] class extends C
     /** @var array<int, array<string, string>> */
     public array $componentOptions = [];
 
+    /** @var array<string, string> */
+    public array $otherOptions = [];
+
+    /** @var array<int, array<string, string>> */
+    public array $componentOtherOptions = [];
+
     public function mount(Product $product, BookingRoundService $booking): void
     {
         if (! $product->is_active || ! $booking->isProductAvailable($product)) {
@@ -31,12 +37,22 @@ new #[Title('รายละเอียดสินค้า')] class extends C
     public function selectOption(string $key, string $value): void
     {
         $this->options[$key] = $value;
+
+        if ($value === ProductOptionGroup::OTHER_VALUE) {
+            $this->otherOptions[$key] ??= '';
+        }
+
         $this->clearInvalidDependentOptions($this->product->optionGroups, $this->options);
     }
 
     public function selectComponentOption(int $componentId, string $key, string $value): void
     {
         $this->componentOptions[$componentId][$key] = $value;
+
+        if ($value === ProductOptionGroup::OTHER_VALUE) {
+            $this->componentOtherOptions[$componentId][$key] ??= '';
+        }
+
         $component = $this->product->components->firstWhere('id', $componentId);
 
         if ($component === null) {
@@ -78,6 +94,8 @@ new #[Title('รายละเอียดสินค้า')] class extends C
             $cart->add($this->product, [
                 'options' => $this->options,
                 'components' => $this->componentOptions,
+                'other_options' => $this->otherOptions,
+                'other_components' => $this->componentOtherOptions,
             ]);
         } catch (ValidationException $exception) {
             $this->dispatch('storefront-toast', message: $exception->validator->errors()->first());
@@ -225,7 +243,30 @@ new #[Title('รายละเอียดสินค้า')] class extends C
                                     {{ $group->hasParent() ? 'เลือกตัวเลือกก่อนหน้าก่อน' : 'ไม่มีตัวเลือก' }}
                                 </p>
                             @endforelse
+                            @if ($group->allowsOtherFor(is_string($parentValue) ? $parentValue : null))
+                                <x-storefront.chip
+                                    wire:key="option-{{ $group->id }}-other"
+                                    wire:click="selectOption('{{ $group->key }}', '{{ ProductOptionGroup::OTHER_VALUE }}')"
+                                    wire:target="selectOption('{{ $group->key }}', '{{ ProductOptionGroup::OTHER_VALUE }}')"
+                                    :selected="($options[$group->key] ?? null) === ProductOptionGroup::OTHER_VALUE"
+                                >
+                                    อื่นๆ
+                                </x-storefront.chip>
+                            @endif
                         </div>
+                        @if (($options[$group->key] ?? null) === ProductOptionGroup::OTHER_VALUE)
+                            <div class="mt-3" wire:key="option-{{ $group->id }}-other-text">
+                                <x-storefront.field :label="'ระบุ'.$group->label.'ที่ต้องการ'" name="otherOptions.{{ $group->key }}" for="other-{{ $group->id }}">
+                                    <x-storefront.input
+                                        id="other-{{ $group->id }}"
+                                        type="text"
+                                        autocomplete="off"
+                                        maxlength="{{ ProductOptionGroup::OTHER_MAX_LENGTH }}"
+                                        wire:model="otherOptions.{{ $group->key }}"
+                                    />
+                                </x-storefront.field>
+                            </div>
+                        @endif
                     </section>
                 @endforeach
             @else
@@ -266,7 +307,30 @@ new #[Title('รายละเอียดสินค้า')] class extends C
                                             {{ $group->hasParent() ? 'เลือกตัวเลือกก่อนหน้าก่อน' : 'ไม่มีตัวเลือก' }}
                                         </p>
                                     @endforelse
+                                    @if ($group->allowsOtherFor(is_string($parentValue) ? $parentValue : null))
+                                        <x-storefront.chip
+                                            wire:key="component-option-{{ $group->id }}-other"
+                                            wire:click="selectComponentOption({{ $bundleComponent->id }}, '{{ $group->key }}', '{{ ProductOptionGroup::OTHER_VALUE }}')"
+                                            wire:target="selectComponentOption({{ $bundleComponent->id }}, '{{ $group->key }}', '{{ ProductOptionGroup::OTHER_VALUE }}')"
+                                            :selected="($componentOptions[$bundleComponent->id][$group->key] ?? null) === ProductOptionGroup::OTHER_VALUE"
+                                        >
+                                            อื่นๆ
+                                        </x-storefront.chip>
+                                    @endif
                                 </div>
+                                @if (($componentOptions[$bundleComponent->id][$group->key] ?? null) === ProductOptionGroup::OTHER_VALUE)
+                                    <div class="mt-3" wire:key="component-option-{{ $group->id }}-other-text">
+                                        <x-storefront.field :label="'ระบุ'.$group->label.'ที่ต้องการ'" name="componentOtherOptions.{{ $bundleComponent->id }}.{{ $group->key }}" for="other-{{ $group->id }}">
+                                            <x-storefront.input
+                                                id="other-{{ $group->id }}"
+                                                type="text"
+                                                autocomplete="off"
+                                                maxlength="{{ ProductOptionGroup::OTHER_MAX_LENGTH }}"
+                                                wire:model="componentOtherOptions.{{ $bundleComponent->id }}.{{ $group->key }}"
+                                            />
+                                        </x-storefront.field>
+                                    </div>
+                                @endif
                             </div>
                         @endforeach
                     </section>

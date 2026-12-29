@@ -8,15 +8,28 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
 
-#[Fillable(['product_id', 'product_component_id', 'key', 'label', 'depends_on_key', 'depends_on_values', 'sort_order'])]
+#[Fillable(['product_id', 'product_component_id', 'key', 'label', 'allows_other', 'depends_on_key', 'depends_on_values', 'sort_order'])]
 class ProductOptionGroup extends Model
 {
+    /** Selection value meaning the shopper types their own value. */
+    public const string OTHER_VALUE = '__other__';
+
+    public const int OTHER_MAX_LENGTH = 50;
+
+    /**
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'allows_other' => false,
+    ];
+
     /**
      * @return array<string, string>
      */
     protected function casts(): array
     {
         return [
+            'allows_other' => 'boolean',
             'depends_on_values' => 'array',
         ];
     }
@@ -76,8 +89,17 @@ class ProductOptionGroup extends Model
         )->values();
     }
 
+    public function allowsOtherFor(?string $parentValue): bool
+    {
+        return $this->allows_other && $this->valuesAllowedFor($parentValue)->isNotEmpty();
+    }
+
     public function allowsValueForParent(string $value, ?string $parentValue): bool
     {
+        if ($value === self::OTHER_VALUE) {
+            return $this->allowsOtherFor($parentValue);
+        }
+
         return $this->valuesAllowedFor($parentValue)->contains('value', $value);
     }
 }

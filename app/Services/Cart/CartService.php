@@ -6,6 +6,7 @@ use App\Enums\ProductType;
 use App\Models\Product;
 use App\Models\ProductComponent;
 use App\Models\ProductOptionGroup;
+use App\Models\ProductOptionValue;
 use App\Services\Booking\BookingRoundService;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Support\Collection;
@@ -178,7 +179,12 @@ class CartService
         /** @var array<string, mixed> $options */
         $options = $selections['options'] ?? [];
 
-        return $this->choicesForGroups($product->optionGroups, $options, 'options');
+        return $this->choicesForGroups(
+            $product->optionGroups,
+            $options,
+            $this->arrayOrEmpty($selections['other_options'] ?? null),
+            'options',
+        );
     }
 
     /**
@@ -189,6 +195,7 @@ class CartService
     {
         /** @var array<int|string, mixed> $components */
         $components = $selections['components'] ?? [];
+        $otherComponents = $this->arrayOrEmpty($selections['other_components'] ?? null);
 
         if ($product->components->isEmpty()) {
             throw ValidationException::withMessages([
@@ -207,7 +214,9 @@ class CartService
                 ]);
             }
 
-            foreach ($this->choicesForGroups($component->optionGroups, $selected, 'components', $component) as $choice) {
+            $typed = $this->arrayOrEmpty($otherComponents[$component->id] ?? null);
+
+            foreach ($this->choicesForGroups($component->optionGroups, $selected, $typed, 'components', $component) as $choice) {
                 $choices[] = $choice;
             }
         }
@@ -218,16 +227,30 @@ class CartService
     /**
      * @param  Collection<int, ProductOptionGroup>  $groups
      * @param  array<string, mixed>  $selected
+     * @param  array<array-key, mixed>  $typed  Text for the groups where "other" is selected
      * @return list<array{label: string, value: string}>
      */
-    private function choicesForGroups(Collection $groups, array $selected, string $errorKey, ?ProductComponent $component = null): array
+    private function choicesForGroups(Collection $groups, array $selected, array $typed, string $errorKey, ?ProductComponent $component = null): array
     {
         $choices = [];
 
         foreach ($groups as $group) {
             $value = $selected[$group->key] ?? null;
+            $isOther = $value === ProductOptionGroup::OTHER_VALUE && $group->allows_other;
+            $otherText = null;
 
-            if (! is_string($value) || $value === '' || ! $group->values->contains('value', $value)) {
+            if ($isOther) {
+                $text = $this->otherText($group, $typed[$group->key] ?? null, $errorKey);
+                $listed = $group->values->first(fn (ProductOptionValue $option): bool => Str::upper($option->value) === $text);
+
+                if ($listed !== null) {
+                    $value = $listed->value;
+                } else {
+                    $otherText = $text;
+                }
+            }
+
+            if (! is_string($value) || $value === '' || (! $isOther && ! $group->values->contains('value', $value))) {
                 throw ValidationException::withMessages([
                     $errorKey => $component
                         ? 'กรุณาเลือกตัวเลือกให้ครบทุกชิ้น'
@@ -247,10 +270,40 @@ class CartService
 
             $choices[] = [
                 'label' => $component ? $component->name.' · '.$group->label : $group->label,
-                'value' => $value,
+                'value' => $otherText !== null ? 'อื่นๆ: '.$otherText : $value,
             ];
         }
 
         return $choices;
+    }
+
+    /**
+     * Upper-cased with single spaces, so "5xl" and "5XL" count as one size in reports.
+     */
+    private function otherText(ProductOptionGroup $group, mixed $typed, string $errorKey): string
+    {
+        $text = is_string($typed) ? Str::upper(Str::squish($typed)) : '';
+
+        if ($text === '') {
+            throw ValidationException::withMessages([
+                $errorKey => "กรุณาระบุ{$group->label}ที่ต้องการ",
+            ]);
+        }
+
+        if (Str::length($text) > ProductOptionGroup::OTHER_MAX_LENGTH) {
+            throw ValidationException::withMessages([
+                $errorKey => "{$group->label}ที่ระบุต้องไม่เกิน ".ProductOptionGroup::OTHER_MAX_LENGTH.' ตัวอักษร',
+            ]);
+        }
+
+        return $text;
+    }
+
+    /**
+     * @return array<array-key, mixed>
+     */
+    private function arrayOrEmpty(mixed $value): array
+    {
+        return is_array($value) ? $value : [];
     }
 }

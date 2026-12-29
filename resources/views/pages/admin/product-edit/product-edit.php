@@ -35,12 +35,12 @@ class extends Component
     public bool $requires_booking = false;
 
     /**
-     * @var list<array{key: string, label: string, values: list<string>, depends_on_key: string|null, depends_on_values: array<string, list<string>>|null}>
+     * @var list<array{key: string, label: string, allows_other: bool, values: list<string>, depends_on_key: string|null, depends_on_values: array<string, list<string>>|null}>
      */
     public array $optionGroups = [];
 
     /**
-     * @var list<array{name: string, option_groups: list<array{key: string, label: string, values: list<string>, depends_on_key: string|null, depends_on_values: array<string, list<string>>|null}>}>
+     * @var list<array{name: string, option_groups: list<array{key: string, label: string, allows_other: bool, values: list<string>, depends_on_key: string|null, depends_on_values: array<string, list<string>>|null}>}>
      */
     public array $components = [];
 
@@ -591,8 +591,8 @@ class extends Component
     /**
      * Keeps the old order when the move would put a dependent group above its parent.
      *
-     * @param  list<array{key: string, label: string, values: list<string>, depends_on_key: string|null, depends_on_values: array<string, list<string>>|null}>  $groups
-     * @return list<array{key: string, label: string, values: list<string>, depends_on_key: string|null, depends_on_values: array<string, list<string>>|null}>
+     * @param  list<array{key: string, label: string, allows_other: bool, values: list<string>, depends_on_key: string|null, depends_on_values: array<string, list<string>>|null}>  $groups
+     * @return list<array{key: string, label: string, allows_other: bool, values: list<string>, depends_on_key: string|null, depends_on_values: array<string, list<string>>|null}>
      */
     private function movedGroups(array $groups, int $from, int $to, string $errorKey): array
     {
@@ -617,8 +617,8 @@ class extends Component
     }
 
     /**
-     * @param  list<array{key: string, label: string, values: list<string>|string, depends_on_key?: string|null, depends_on_values?: array<string, list<string>>|null}>  $groups
-     * @return list<array{key: string, label: string, values: list<string>, depends_on_key: string|null, depends_on_values: array<string, list<string>>|null}>
+     * @param  list<array{key: string, label: string, allows_other: bool, values: list<string>|string, depends_on_key?: string|null, depends_on_values?: array<string, list<string>>|null}>  $groups
+     * @return list<array{key: string, label: string, allows_other: bool, values: list<string>, depends_on_key: string|null, depends_on_values: array<string, list<string>>|null}>
      */
     private function normalizedGroups(array $groups): array
     {
@@ -644,6 +644,7 @@ class extends Component
                 return [
                     'key' => $newKey,
                     'label' => $label,
+                    'allows_other' => filter_var($group['allows_other'] ?? false, FILTER_VALIDATE_BOOLEAN),
                     'values' => $values,
                     'depends_on_key' => $group['depends_on_key'] ?? null,
                     'depends_on_values' => is_array($group['depends_on_values'] ?? null)
@@ -768,8 +769,8 @@ class extends Component
     }
 
     /**
-     * @param  list<array{name: string, size_chart_path?: string|null, option_groups: list<array{key: string, label: string, values: list<string>|string, depends_on_key?: string|null, depends_on_values?: array<string, list<string>>|null}>}>  $components
-     * @return list<array{name: string, size_chart_path: string|null, option_groups: list<array{key: string, label: string, values: list<string>, depends_on_key: string|null, depends_on_values: array<string, list<string>>|null}>}>
+     * @param  list<array{name: string, size_chart_path?: string|null, option_groups: list<array{key: string, label: string, allows_other: bool, values: list<string>|string, depends_on_key?: string|null, depends_on_values?: array<string, list<string>>|null}>}>  $components
+     * @return list<array{name: string, size_chart_path: string|null, option_groups: list<array{key: string, label: string, allows_other: bool, values: list<string>, depends_on_key: string|null, depends_on_values: array<string, list<string>>|null}>}>
      */
     private function normalizedComponents(array $components): array
     {
@@ -785,7 +786,7 @@ class extends Component
     }
 
     /**
-     * @return array{key: string, label: string, values: list<string>, depends_on_key: string|null, depends_on_values: array<string, list<string>>|null}
+     * @return array{key: string, label: string, allows_other: bool, values: list<string>, depends_on_key: string|null, depends_on_values: array<string, list<string>>|null}
      */
     private function blankOptionGroup(string $key = '', string $label = '', array $values = []): array
     {
@@ -796,6 +797,7 @@ class extends Component
         return [
             'key' => $key,
             'label' => $label,
+            'allows_other' => false,
             'values' => $values,
             'depends_on_key' => null,
             'depends_on_values' => null,
@@ -804,13 +806,14 @@ class extends Component
 
     /**
      * @param  ProductOptionGroup  $group
-     * @return array{key: string, label: string, values: list<string>, depends_on_key: string|null, depends_on_values: array<string, list<string>>|null}
+     * @return array{key: string, label: string, allows_other: bool, values: list<string>, depends_on_key: string|null, depends_on_values: array<string, list<string>>|null}
      */
     private function groupFromModel($group): array
     {
         return [
             'key' => $group->key,
             'label' => $group->label,
+            'allows_other' => $group->allows_other,
             'values' => $group->values->pluck('value')->all(),
             'depends_on_key' => $group->depends_on_key,
             'depends_on_values' => $group->depends_on_values,
@@ -818,7 +821,7 @@ class extends Component
     }
 
     /**
-     * @param  array{key: string, label: string, values: list<string>, depends_on_key: string|null, depends_on_values: array<string, list<string>>|null}  $group
+     * @param  array{key: string, label: string, allows_other: bool, values: list<string>, depends_on_key: string|null, depends_on_values: array<string, list<string>>|null}  $group
      */
     private function applyParent(array &$group, string $parentKey): void
     {
@@ -836,7 +839,7 @@ class extends Component
     }
 
     /**
-     * @param  array{key: string, label: string, values: list<string>, depends_on_key: string|null, depends_on_values: array<string, list<string>>|null}  $group
+     * @param  array{key: string, label: string, allows_other: bool, values: list<string>, depends_on_key: string|null, depends_on_values: array<string, list<string>>|null}  $group
      */
     private function toggleAllowed(array &$group, string $parentValue, string $childValue): void
     {
@@ -863,7 +866,7 @@ class extends Component
     }
 
     /**
-     * @param  list<array{key: string, label: string, values: list<string>, depends_on_key: string|null, depends_on_values: array<string, list<string>>|null}>  $groups
+     * @param  list<array{key: string, label: string, allows_other: bool, values: list<string>, depends_on_key: string|null, depends_on_values: array<string, list<string>>|null}>  $groups
      */
     private function clearDependenciesOnKey(array &$groups, string $removedKey): void
     {
@@ -880,7 +883,7 @@ class extends Component
     }
 
     /**
-     * @param  list<array{key: string, label: string, values: list<string>, depends_on_key: string|null, depends_on_values: array<string, list<string>>|null}>  $groups
+     * @param  list<array{key: string, label: string, allows_other: bool, values: list<string>, depends_on_key: string|null, depends_on_values: array<string, list<string>>|null}>  $groups
      */
     private function pruneValueFromDependencies(array &$groups, int $changedIndex, string $removedValue): void
     {
