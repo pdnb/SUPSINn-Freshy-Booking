@@ -170,9 +170,9 @@ new #[Title('ข้อมูลการจอง')] class extends Component
         <form class="mt-6 space-y-6 lg:mt-8 lg:space-y-0 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-8">
             <div class="space-y-6">
                 <x-storefront.card as="section" class="space-y-4 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0">
-                    <h2 class="text-base font-semibold lg:col-span-2">ข้อมูลนักศึกษา</h2>
+                    <h2 class="text-base font-semibold lg:col-span-2">ข้อมูลผู้จอง</h2>
 
-                    <x-storefront.field label="รหัสนักศึกษา" name="student_id">
+                    <x-storefront.field label="รหัสนักศึกษา/เลขบัตรประชาชน" name="student_id">
                         <x-storefront.input id="student_id" type="text" inputmode="numeric" autocomplete="off" wire:model="student_id" />
                     </x-storefront.field>
 

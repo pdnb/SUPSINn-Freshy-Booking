@@ -148,7 +148,39 @@ test('checkout field errors stay inline and do not toast', function () {
     Livewire::test('pages::storefront.checkout')
         ->call('save')
         ->assertHasErrors('student_id')
+        ->assertSee('กรุณากรอกรหัสนักศึกษา/เลขบัตรประชาชน')
         ->assertNotDispatched('storefront-toast');
+});
+
+test('checkout accepts a national id in place of a student id', function () {
+    $shirt = pageShirt();
+    openBookingRound([$shirt]);
+    app(CartService::class)->add($shirt, ['options' => ['size' => 'M']]);
+
+    Livewire::test('pages::storefront.checkout')
+        ->assertSee('ข้อมูลผู้จอง')
+        ->assertSee('รหัสนักศึกษา/เลขบัตรประชาชน')
+        ->set('student_id', '1234567890121')
+        ->set('full_name', 'สมชาย ใจดี')
+        ->set('faculty', 'คณะวิทยาศาสตร์และเทคโนโลยี')
+        ->set('major', 'วิทยาการคอมพิวเตอร์')
+        ->set('phone', '0812345678')
+        ->set('fulfillment', FulfillmentMethod::Bookstore->value)
+        ->call('save')
+        ->assertHasNoErrors()
+        ->assertRedirect(route('pay'));
+});
+
+test('checkout rejects a malformed student or national id', function () {
+    $shirt = pageShirt();
+    openBookingRound([$shirt]);
+    app(CartService::class)->add($shirt, ['options' => ['size' => 'M']]);
+
+    Livewire::test('pages::storefront.checkout')
+        ->set('student_id', '123')
+        ->call('save')
+        ->assertHasErrors('student_id')
+        ->assertSee('รหัสนักศึกษา/เลขบัตรประชาชนไม่ถูกต้อง');
 });
 
 test('checkout hides deposit when the deposit switch is off', function () {

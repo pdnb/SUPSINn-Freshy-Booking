@@ -211,8 +211,8 @@ class CheckoutService
             'postcode' => [$isPost ? 'required' : 'nullable', 'string', 'regex:/^\d{5}$/'],
             'shipping_rate_id' => ['nullable', 'integer'],
         ], [
-            'student_id.required' => 'กรุณากรอกรหัสนักศึกษา',
-            'student_id.regex' => 'รหัสนักศึกษาไม่ถูกต้อง',
+            'student_id.required' => 'กรุณากรอกรหัสนักศึกษา/เลขบัตรประชาชน',
+            'student_id.regex' => 'รหัสนักศึกษา/เลขบัตรประชาชนไม่ถูกต้อง',
             'full_name.required' => 'กรุณากรอกชื่อ–นามสกุล',
             'faculty.required' => 'กรุณาเลือกคณะ',
             'major.required' => 'กรุณากรอกสาขาวิชา',
