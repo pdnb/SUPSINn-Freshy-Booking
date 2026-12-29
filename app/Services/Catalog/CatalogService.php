@@ -244,13 +244,14 @@ class CatalogService
 
     /**
      * @param  Collection<int, ProductOptionGroup>  $groups
-     * @return list<array{key: string, label: string, values: list<string>, depends_on_key: string|null, depends_on_values: array<string, list<string>>|null}>
+     * @return list<array{key: string, label: string, allows_other: bool, values: list<string>, depends_on_key: string|null, depends_on_values: array<string, list<string>>|null}>
      */
     private function groupsPayload(Collection $groups): array
     {
         return $groups->map(fn (ProductOptionGroup $group) => [
             'key' => $group->key,
             'label' => $group->label,
+            'allows_other' => $group->allows_other,
             'values' => $group->values->pluck('value')->all(),
             'depends_on_key' => $group->depends_on_key,
             'depends_on_values' => $group->depends_on_values,
@@ -274,6 +275,7 @@ class CatalogService
             'option_groups' => ['nullable', 'array'],
             'option_groups.*.key' => ['required_with:option_groups', 'string', 'max:64'],
             'option_groups.*.label' => ['required_with:option_groups', 'string', 'max:255'],
+            'option_groups.*.allows_other' => ['sometimes', 'boolean'],
             'option_groups.*.values' => ['required_with:option_groups', 'array', 'min:1'],
             'option_groups.*.values.*' => ['required', 'string', 'max:64'],
             'option_groups.*.depends_on_key' => ['nullable', 'string', 'max:64'],
@@ -286,6 +288,7 @@ class CatalogService
             'components.*.option_groups' => ['nullable', 'array'],
             'components.*.option_groups.*.key' => ['required', 'string', 'max:64'],
             'components.*.option_groups.*.label' => ['required', 'string', 'max:255'],
+            'components.*.option_groups.*.allows_other' => ['sometimes', 'boolean'],
             'components.*.option_groups.*.values' => ['required', 'array', 'min:1'],
             'components.*.option_groups.*.values.*' => ['required', 'string', 'max:64'],
             'components.*.option_groups.*.depends_on_key' => ['nullable', 'string', 'max:64'],
@@ -329,7 +332,7 @@ class CatalogService
     }
 
     /**
-     * @param  list<array{key: string, label: string, values: list<string>, depends_on_key?: string|null, depends_on_values?: array<string, list<string>>|null}>  $groups
+     * @param  list<array{key: string, label: string, allows_other?: bool, values: list<string>, depends_on_key?: string|null, depends_on_values?: array<string, list<string>>|null}>  $groups
      */
     private function assertValidOptionGroupDependencies(array $groups, string $errorPrefix): void
     {
@@ -378,6 +381,12 @@ class CatalogService
             if (is_string($parentDependsOn) && $parentDependsOn !== '') {
                 throw ValidationException::withMessages([
                     $field => 'ขึ้นกับกลุ่มที่ขึ้นกับกลุ่มอื่นไม่ได้ (ได้แค่หนึ่งชั้น)',
+                ]);
+            }
+
+            if ($parent['allows_other'] ?? false) {
+                throw ValidationException::withMessages([
+                    $errorPrefix => 'กลุ่มที่มีกลุ่มอื่นขึ้นกับ เปิดให้ลูกค้าระบุค่าอื่นไม่ได้',
                 ]);
             }
 
@@ -442,7 +451,7 @@ class CatalogService
     }
 
     /**
-     * @param  list<array{key: string, label: string, values: list<string>, depends_on_key?: string|null, depends_on_values?: array<string, list<string>>|null}>  $groups
+     * @param  list<array{key: string, label: string, allows_other?: bool, values: list<string>, depends_on_key?: string|null, depends_on_values?: array<string, list<string>>|null}>  $groups
      */
     private function syncOptionGroups(Product $product, ?ProductComponent $component, array $groups): void
     {
@@ -460,6 +469,7 @@ class CatalogService
                 'product_component_id' => $component?->id,
                 'key' => $groupData['key'],
                 'label' => $groupData['label'],
+                'allows_other' => $groupData['allows_other'] ?? false,
                 'depends_on_key' => $dependsOnKey,
                 'depends_on_values' => $dependsOnValues,
                 'sort_order' => $index,

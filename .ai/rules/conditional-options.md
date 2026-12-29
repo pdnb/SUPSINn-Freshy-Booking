@@ -21,3 +21,6 @@ Store `depends_on_key` + `depends_on_values` (JSON map of parent value → allow
 
 ## Admin key remap
 Option group keys stay hidden; `normalizedGroups()` may change keys on save. Remap each child's `depends_on_key` through the old→new key map before calling `CatalogService`. In the editor Blade, do not reuse a loop variable after nested `<x-admin.*>` components (Blade may overwrite it with the component instance) — read from `$optionGroups[$index]` / `$components[...]` instead.
+
+## Typed "other" option values
+Groups with `allows_other` (off by default, per-group switch in the product editor) let the shopper type a value. The selection holds `ProductOptionGroup::OTHER_VALUE`; the text travels separately in `other_options` / `other_components`. `CartService` squishes and upper-cases it, then stores a normal flat choice `อื่นๆ: 5XL`; text matching a listed value becomes that listed value and must still pass the parent check. Never enable it on a group that others depend on (`CatalogService` rejects this): a typed parent has no allowed children, so the shopper could not order. `groupsPayload` must copy `allows_other`.

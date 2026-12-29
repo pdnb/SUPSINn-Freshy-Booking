@@ -108,6 +108,7 @@
                                             <x-icon name="trash" size="sm" />
                                         </button>
                                     </div>
+                                    <x-admin.switch wire:model="optionGroups.{{ $index }}.allows_other">ให้ลูกค้าระบุค่าอื่นเองได้</x-admin.switch>
                                     @if ($index > 0)
                                         <x-admin.option-group-dependency
                                             :option-group="$optionGroups[$index]"
@@ -205,6 +206,7 @@
                                                     <x-icon name="trash" size="sm" />
                                                 </button>
                                             </div>
+                                            <x-admin.switch wire:model="components.{{ $index }}.option_groups.{{ $groupIndex }}.allows_other">ให้ลูกค้าระบุค่าอื่นเองได้</x-admin.switch>
                                             @if ($groupIndex > 0)
                                                 <x-admin.option-group-dependency
                                                     :option-group="$components[$index]['option_groups'][$groupIndex]"
