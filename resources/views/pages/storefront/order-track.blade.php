@@ -113,16 +113,11 @@ new #[Title('คำสั่งซื้อ')] class extends Component
 };
 ?>
 
-<div class="min-h-dvh bg-bg pb-20 text-fg">
+<div class="min-h-dvh bg-bg pb-20 text-fg lg:pb-12">
     <x-storefront.header :cart-count="$cartCount" />
 
-    <main id="content" class="mx-auto max-w-lg p-4">
-        <div class="flex items-center gap-2">
-            <x-storefront.button variant="ghost" :href="route('home')" aria-label="กลับหน้าหลัก">
-                <x-icon name="chevron-left" size="lg" />
-            </x-storefront.button>
-            <h1 class="text-xl font-semibold">คำสั่งซื้อ</h1>
-        </div>
+    <main id="content" class="mx-auto max-w-lg p-4 lg:max-w-3xl lg:py-8">
+        <x-storefront.page-title title="คำสั่งซื้อ" :back="route('home')" back-label="กลับหน้าหลัก" />
 
         @if ($hasLineIdentity && $listedOrders->isEmpty())
             <x-storefront.empty-state
@@ -155,7 +150,7 @@ new #[Title('คำสั่งซื้อ')] class extends Component
         @endif
 
         @if ($listedOrders->isNotEmpty())
-            <ul class="mt-6 space-y-3" aria-label="ออเดอร์ของฉัน">
+            <ul class="mt-6 space-y-3 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0" aria-label="ออเดอร์ของฉัน">
                 @foreach ($listedOrders as $order)
                     <li>
                         <x-storefront.card

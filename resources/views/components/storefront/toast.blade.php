@@ -2,7 +2,7 @@
     id="storefront-toast"
     wire:persist="storefront-toast"
     data-storefront-toast
-    class="pointer-events-none fixed inset-x-0 bottom-32 z-30 flex justify-center px-4"
+    class="pointer-events-none fixed inset-x-0 bottom-32 lg:bottom-8 z-30 flex justify-center px-4"
     role="alert"
     aria-live="assertive"
     aria-atomic="true"

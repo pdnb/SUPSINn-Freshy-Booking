@@ -1,4 +1,4 @@
-<nav class="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-surface" aria-label="เมนูหลัก">
+<nav class="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-surface lg:hidden" aria-label="เมนูหลัก">
     <div class="mx-auto grid max-w-lg grid-cols-3">
         <a
             href="{{ route('home') }}"

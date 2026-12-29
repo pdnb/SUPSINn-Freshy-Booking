@@ -97,13 +97,20 @@ new #[Title('รายละเอียดสินค้า')] class extends C
 };
 ?>
 
-<div class="min-h-dvh bg-bg pb-40 text-fg">
+<div class="min-h-dvh bg-bg pb-40 text-fg lg:pb-12">
     <x-storefront.header :cart-count="$cartCount" />
 
-    <main id="content" class="mx-auto max-w-lg">
+    <main id="content" class="mx-auto max-w-lg lg:grid lg:max-w-6xl lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-start lg:gap-x-10 lg:gap-y-6 lg:px-4 lg:py-8">
+        <nav class="hidden text-sm text-muted lg:col-span-2 lg:block" aria-label="เส้นทาง">
+            <ol class="flex items-center gap-2">
+                <li><a href="{{ route('home') }}" wire:navigate class="cursor-pointer transition-colors duration-200 hover:text-accent">หน้าหลัก</a></li>
+                <li aria-hidden="true"><x-icon name="chevron-right" size="sm" /></li>
+                <li class="truncate font-medium text-fg" aria-current="page">{{ $product->name }}</li>
+            </ol>
+        </nav>
         @if ($product->images->isNotEmpty())
             <section
-                class="touch-pan-y overflow-hidden bg-bg"
+                class="touch-pan-y overflow-hidden bg-bg lg:sticky lg:top-24 lg:rounded-brand lg:border lg:border-border"
                 data-od-id="product-gallery"
                 wire:ignore
                 aria-roledescription="carousel"
@@ -173,106 +180,108 @@ new #[Title('รายละเอียดสินค้า')] class extends C
                 </div>
             </section>
         @else
-            <div class="flex aspect-[4/3] items-center justify-center bg-bg text-muted" aria-hidden="true">
+            <div class="flex aspect-[4/3] items-center justify-center bg-bg text-muted lg:sticky lg:top-24 lg:rounded-brand lg:bg-border/40" aria-hidden="true">
                 {{ $product->type === \App\Enums\ProductType::Bundle ? 'ชุด' : 'สินค้า' }}
             </div>
         @endif
 
-        <section class="border-b border-border bg-surface px-4 py-5">
-            <h2 class="mt-2 text-xl font-semibold">{{ $product->name }}</h2>
-            <x-storefront.price :amount="$product->price" size="lg" class="mt-1" />
-            @if ($product->description)
-                <p class="mt-3 text-sm text-muted">{{ $product->description }}</p>
-            @elseif ($product->type === \App\Enums\ProductType::Bundle)
-                <p class="mt-3 text-sm text-muted">ชุดนี้จำเป็นต้องซื้อครบทุกชิ้น กรุณาเลือกตัวเลือกให้ครบก่อนเพิ่มตะกร้า</p>
-            @endif
-            @if ($product->type === \App\Enums\ProductType::Simple && $product->sizeChartUrl())
-                <x-storefront.size-chart class="mt-3" :url="$product->sizeChartUrl()" />
-            @endif
-        </section>
+        <div class="lg:overflow-clip lg:rounded-brand lg:border lg:border-border lg:bg-surface">
+            <section class="border-b border-border bg-surface px-4 py-5">
+                <h2 class="mt-2 text-xl font-semibold lg:text-3xl lg:leading-tight">{{ $product->name }}</h2>
+                <x-storefront.price :amount="$product->price" size="lg" class="mt-1" />
+                @if ($product->description)
+                    <p class="mt-3 text-sm text-muted">{{ $product->description }}</p>
+                @elseif ($product->type === \App\Enums\ProductType::Bundle)
+                    <p class="mt-3 text-sm text-muted">ชุดนี้จำเป็นต้องซื้อครบทุกชิ้น กรุณาเลือกตัวเลือกให้ครบก่อนเพิ่มตะกร้า</p>
+                @endif
+                @if ($product->type === \App\Enums\ProductType::Simple && $product->sizeChartUrl())
+                    <x-storefront.size-chart class="mt-3" :url="$product->sizeChartUrl()" />
+                @endif
+            </section>
 
-        @if ($product->type === \App\Enums\ProductType::Simple)
-            @foreach ($product->optionGroups as $group)
-                @php
-                    $parentValue = $group->hasParent()
-                        ? ($options[$group->depends_on_key] ?? null)
-                        : null;
-                    $visibleValues = $group->valuesAllowedFor(is_string($parentValue) ? $parentValue : null);
-                @endphp
-                <section class="border-b border-border bg-surface px-4 py-5" wire:key="group-{{ $group->id }}">
-                    <h3 class="font-semibold">{{ $group->label }}</h3>
-                    <p class="mt-1 text-xs text-muted">จำเป็น</p>
-                    <div class="mt-3 flex flex-wrap gap-2" role="group" aria-label="{{ $group->label }}">
-                        @forelse ($visibleValues as $value)
-                            <x-storefront.chip
-                                wire:key="option-{{ $group->id }}-{{ $value->id }}"
-                                wire:click="selectOption('{{ $group->key }}', '{{ $value->value }}')"
-                                wire:target="selectOption('{{ $group->key }}', '{{ $value->value }}')"
-                                :selected="($options[$group->key] ?? null) === $value->value"
-                            >
-                                {{ $value->value }}
-                            </x-storefront.chip>
-                        @empty
-                            <p class="text-sm text-muted">
-                                {{ $group->hasParent() ? 'เลือกตัวเลือกก่อนหน้าก่อน' : 'ไม่มีตัวเลือก' }}
-                            </p>
-                        @endforelse
-                    </div>
-                </section>
-            @endforeach
-        @else
-            @foreach ($product->components as $index => $bundleComponent)
-                <section class="border-b border-border bg-surface px-4 py-5" wire:key="component-{{ $bundleComponent->id }}">
-                    <div class="flex items-baseline justify-between gap-2">
-                        <h3 class="font-semibold">{{ $index + 1 }}. {{ $bundleComponent->name }}</h3>
-                        <span class="text-xs text-muted">จำเป็น</span>
-                    </div>
-                    @if ($bundleComponent->sizeChartUrl())
-                        <x-storefront.size-chart
-                            class="mt-2"
-                            :url="$bundleComponent->sizeChartUrl()"
-                            :title="'ตารางไซส์ · '.$bundleComponent->name"
-                        />
-                    @endif
-                    @foreach ($bundleComponent->optionGroups as $group)
-                        @php
-                            $parentValue = $group->hasParent()
-                                ? ($componentOptions[$bundleComponent->id][$group->depends_on_key] ?? null)
-                                : null;
-                            $visibleValues = $group->valuesAllowedFor(is_string($parentValue) ? $parentValue : null);
-                        @endphp
-                        <div class="mt-4" wire:key="component-group-{{ $group->id }}">
-                            <p class="text-sm font-medium" id="label-{{ $group->id }}">{{ $group->label }}</p>
-                            <div class="mt-2 flex flex-wrap gap-2" role="group" aria-labelledby="label-{{ $group->id }}">
-                                @forelse ($visibleValues as $value)
-                                    <x-storefront.chip
-                                        wire:key="component-option-{{ $group->id }}-{{ $value->id }}"
-                                        wire:click="selectComponentOption({{ $bundleComponent->id }}, '{{ $group->key }}', '{{ $value->value }}')"
-                                        wire:target="selectComponentOption({{ $bundleComponent->id }}, '{{ $group->key }}', '{{ $value->value }}')"
-                                        :selected="($componentOptions[$bundleComponent->id][$group->key] ?? null) === $value->value"
-                                    >
-                                        {{ $value->value }}
-                                    </x-storefront.chip>
-                                @empty
-                                    <p class="text-sm text-muted">
-                                        {{ $group->hasParent() ? 'เลือกตัวเลือกก่อนหน้าก่อน' : 'ไม่มีตัวเลือก' }}
-                                    </p>
-                                @endforelse
-                            </div>
+            @if ($product->type === \App\Enums\ProductType::Simple)
+                @foreach ($product->optionGroups as $group)
+                    @php
+                        $parentValue = $group->hasParent()
+                            ? ($options[$group->depends_on_key] ?? null)
+                            : null;
+                        $visibleValues = $group->valuesAllowedFor(is_string($parentValue) ? $parentValue : null);
+                    @endphp
+                    <section class="border-b border-border bg-surface px-4 py-5" wire:key="group-{{ $group->id }}">
+                        <h3 class="font-semibold">{{ $group->label }}</h3>
+                        <p class="mt-1 text-xs text-muted">จำเป็น</p>
+                        <div class="mt-3 flex flex-wrap gap-2" role="group" aria-label="{{ $group->label }}">
+                            @forelse ($visibleValues as $value)
+                                <x-storefront.chip
+                                    wire:key="option-{{ $group->id }}-{{ $value->id }}"
+                                    wire:click="selectOption('{{ $group->key }}', '{{ $value->value }}')"
+                                    wire:target="selectOption('{{ $group->key }}', '{{ $value->value }}')"
+                                    :selected="($options[$group->key] ?? null) === $value->value"
+                                >
+                                    {{ $value->value }}
+                                </x-storefront.chip>
+                            @empty
+                                <p class="text-sm text-muted">
+                                    {{ $group->hasParent() ? 'เลือกตัวเลือกก่อนหน้าก่อน' : 'ไม่มีตัวเลือก' }}
+                                </p>
+                            @endforelse
                         </div>
-                    @endforeach
-                </section>
-            @endforeach
-        @endif
-    </main>
+                    </section>
+                @endforeach
+            @else
+                @foreach ($product->components as $index => $bundleComponent)
+                    <section class="border-b border-border bg-surface px-4 py-5" wire:key="component-{{ $bundleComponent->id }}">
+                        <div class="flex items-baseline justify-between gap-2">
+                            <h3 class="font-semibold">{{ $index + 1 }}. {{ $bundleComponent->name }}</h3>
+                            <span class="text-xs text-muted">จำเป็น</span>
+                        </div>
+                        @if ($bundleComponent->sizeChartUrl())
+                            <x-storefront.size-chart
+                                class="mt-2"
+                                :url="$bundleComponent->sizeChartUrl()"
+                                :title="'ตารางไซส์ · '.$bundleComponent->name"
+                            />
+                        @endif
+                        @foreach ($bundleComponent->optionGroups as $group)
+                            @php
+                                $parentValue = $group->hasParent()
+                                    ? ($componentOptions[$bundleComponent->id][$group->depends_on_key] ?? null)
+                                    : null;
+                                $visibleValues = $group->valuesAllowedFor(is_string($parentValue) ? $parentValue : null);
+                            @endphp
+                            <div class="mt-4" wire:key="component-group-{{ $group->id }}">
+                                <p class="text-sm font-medium" id="label-{{ $group->id }}">{{ $group->label }}</p>
+                                <div class="mt-2 flex flex-wrap gap-2" role="group" aria-labelledby="label-{{ $group->id }}">
+                                    @forelse ($visibleValues as $value)
+                                        <x-storefront.chip
+                                            wire:key="component-option-{{ $group->id }}-{{ $value->id }}"
+                                            wire:click="selectComponentOption({{ $bundleComponent->id }}, '{{ $group->key }}', '{{ $value->value }}')"
+                                            wire:target="selectComponentOption({{ $bundleComponent->id }}, '{{ $group->key }}', '{{ $value->value }}')"
+                                            :selected="($componentOptions[$bundleComponent->id][$group->key] ?? null) === $value->value"
+                                        >
+                                            {{ $value->value }}
+                                        </x-storefront.chip>
+                                    @empty
+                                        <p class="text-sm text-muted">
+                                            {{ $group->hasParent() ? 'เลือกตัวเลือกก่อนหน้าก่อน' : 'ไม่มีตัวเลือก' }}
+                                        </p>
+                                    @endforelse
+                                </div>
+                            </div>
+                        @endforeach
+                    </section>
+                @endforeach
+            @endif
 
-    <x-storefront.bottom-bar class="flex items-center justify-between gap-3">
-        <div>
-            <p class="text-xs text-muted">{{ $product->type === \App\Enums\ProductType::Bundle ? 'รวมทั้งชุด' : 'ราคา' }}</p>
-            <x-storefront.price :amount="$product->price" />
+            <x-storefront.bottom-bar docked class="flex items-center justify-between gap-3">
+                <div>
+                    <p class="text-xs text-muted">{{ $product->type === \App\Enums\ProductType::Bundle ? 'รวมทั้งชุด' : 'ราคา' }}</p>
+                    <x-storefront.price :amount="$product->price" />
+                </div>
+                <x-storefront.button wire:click="addToCart">ใส่ตะกร้า</x-storefront.button>
+            </x-storefront.bottom-bar>
         </div>
-        <x-storefront.button wire:click="addToCart">ใส่ตะกร้า</x-storefront.button>
-    </x-storefront.bottom-bar>
+    </main>
 
     <x-storefront.tabbar />
 </div>

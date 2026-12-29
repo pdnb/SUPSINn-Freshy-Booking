@@ -15,7 +15,7 @@
 
     $isIcon = $size === 'icon' || $variant === 'ghost';
     $classes = [
-        'inline-flex items-center justify-center disabled:cursor-not-allowed disabled:opacity-60',
+        'inline-flex cursor-pointer items-center justify-center disabled:cursor-not-allowed disabled:opacity-60',
         'w-full' => $block,
         'gap-2' => $showSpinner,
         'min-h-11 min-w-11 rounded-brand' => $isIcon,

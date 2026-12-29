@@ -3,7 +3,7 @@
     'caption' => null,
 ])
 
-<label {{ $attributes->except(['wire:model', 'wire:model.live', 'value', 'type', 'name'])->class('flex min-h-11 items-start gap-3 rounded-brand border border-border p-3') }}>
+<label {{ $attributes->except(['wire:model', 'wire:model.live', 'value', 'type', 'name'])->class('flex min-h-11 cursor-pointer items-start gap-3 rounded-brand border border-border p-3') }}>
     <input
         type="radio"
         class="mt-1 accent-accent"
